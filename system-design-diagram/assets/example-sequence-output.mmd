@@ -1,0 +1,18 @@
+---
+title: "Sequence: criar pedido (happy path)"
+---
+sequenceDiagram
+    autonumber
+    participant client as App
+    participant gw as API Gateway (Kong)
+    participant orders as Order Service
+    participant db as Orders DB (PostgreSQL)
+    participant kafka as order-events (Kafka)
+    client->>gw: POST /orders (Idempotency-Key)
+    gw->>orders: createOrder()
+    Note over orders: Transactional outbox: pedido + evento na mesma transação
+    orders->>db: INSERT order + outbox
+    db-->>orders: ok
+    orders-)kafka: publish OrderCreated
+    orders-->>gw: 201 Created
+    gw-->>client: 201 Created {orderId}

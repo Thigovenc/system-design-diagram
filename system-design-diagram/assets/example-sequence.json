@@ -1,0 +1,23 @@
+{
+  "type": "sequence",
+  "title": "Sequence: criar pedido (happy path)",
+  "subtitle": "Sistema de Pedidos · cenário POST /orders · v1",
+  "autonumber": true,
+  "participants": [
+    {"id": "client", "label": "App", "kind": "client"},
+    {"id": "gw", "label": "API Gateway", "kind": "gateway", "tech": "Kong"},
+    {"id": "orders", "label": "Order Service", "kind": "service"},
+    {"id": "db", "label": "Orders DB", "kind": "database", "tech": "PostgreSQL"},
+    {"id": "kafka", "label": "order-events", "kind": "topic", "tech": "Kafka"}
+  ],
+  "messages": [
+    {"from": "client", "to": "gw", "label": "POST /orders (Idempotency-Key)"},
+    {"from": "gw", "to": "orders", "label": "createOrder()"},
+    {"note": "Transactional outbox: pedido + evento na mesma transação", "over": "orders"},
+    {"from": "orders", "to": "db", "label": "INSERT order + outbox"},
+    {"from": "db", "to": "orders", "label": "ok", "style": "return"},
+    {"from": "orders", "to": "kafka", "label": "publish OrderCreated", "style": "async"},
+    {"from": "orders", "to": "gw", "label": "201 Created", "style": "return"},
+    {"from": "gw", "to": "client", "label": "201 Created {orderId}", "style": "return"}
+  ]
+}

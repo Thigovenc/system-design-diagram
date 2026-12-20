@@ -61,7 +61,7 @@ EDGE_STYLES = {
 NODE_W, NODE_H = 240, 110
 GAP_X, GAP_Y = 140, 70
 MARGIN_X, MARGIN_Y = 80, 160
-FONT = 1        # 1 = Virgil (hand-drawn); 2 = Helvetica; 3 = Cascadia
+FONT = 5        # 5 = Excalifont (padrão atual, mão-livre); 1 = Virgil; 2 = Helvetica; 3 = Cascadia
 FONT_SIZE = 18
 LINE_H = 1.25
 

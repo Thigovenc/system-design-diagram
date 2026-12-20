@@ -43,7 +43,7 @@ Campos de todo elemento: `id` (único), `type` (`rectangle`, `ellipse`, `diamond
 2. **Setas presas às caixas** (seguem quando você move a caixa): a seta tem `startBinding`/`endBinding` `{"elementId", "focus": 0, "gap": 6}` **e** as duas caixas listam a seta em `boundElements` (`{"id": "<arrowId>", "type": "arrow"}`).
 3. Seta: `x`,`y` = ponto inicial; `points` relativos começando em `[0,0]`; `endArrowhead: "arrow"` (ou `"triangle"`, `"bar"`, `"dot"`, `null`).
 4. Rótulo de seta = `text` com `containerId` = id da seta (e a seta lista o texto em `boundElements`).
-5. Texto: `text` e `originalText` iguais, `fontFamily` 1 (Virgil, mão-livre), 2 (Helvetica) ou 3 (código), `lineHeight: 1.25`, `textAlign`, `verticalAlign`.
+5. Texto: `text` e `originalText` iguais, `fontFamily` 5 (Excalifont, mão-livre padrão atual), 1 (Virgil, legado), 2 (Helvetica) ou 3 (código), `lineHeight: 1.25`, `textAlign`, `verticalAlign`.
 6. IDs duplicados ou referências quebradas fazem elementos sumirem silenciosamente → sempre rode `--validate`.
 7. Ordem do array = ordem de pintura: boundaries primeiro, depois nós, depois setas, legenda.
 

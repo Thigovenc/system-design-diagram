@@ -1,0 +1,157 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<script>window.EXCALIDRAW_ASSET_PATH = "/";</script>
+<script src="exc.js"></script>
+<style>
+  :root { --bg:#f6f5f1; --ink:#1f1e1d; --muted:#6b6a66; --line:#e3e1da; --accent:#2f6fed; --ok:#2b8a3e; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { width:1280px; height:720px; overflow:hidden; background:var(--bg);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--ink); }
+  #chat, #canvas { position:absolute; inset:0; }
+  /* ---------- chat ---------- */
+  #chat { display:flex; flex-direction:column; align-items:center; padding:56px 0 0; }
+  .head { width:880px; display:flex; align-items:center; gap:10px; color:var(--muted); font-size:15px; margin-bottom:26px; }
+  .pill { background:#fff; border:1px solid var(--line); border-radius:999px; padding:5px 12px; font-size:13px; color:var(--ink); }
+  .pill b { color:var(--accent); font-weight:600; }
+  .thread { width:880px; flex:1; display:flex; flex-direction:column; gap:18px; }
+  .user { align-self:flex-end; max-width:660px; background:#e8e6df; border-radius:18px 18px 4px 18px;
+    padding:14px 18px; font-size:17px; line-height:1.5; opacity:0; transform:translateY(8px); }
+  .agent { font-size:16px; line-height:1.55; }
+  .agent .who { font-size:13px; color:var(--muted); margin-bottom:8px; letter-spacing:.02em; }
+  .step { display:flex; align-items:center; gap:10px; margin:7px 0; opacity:0; transform:translateY(6px); }
+  .ic { width:20px; height:20px; border-radius:50%; border:2px solid #c9c6bd; display:inline-flex;
+    align-items:center; justify-content:center; font-size:12px; color:#fff; flex:none; }
+  .ic.done { background:var(--ok); border-color:var(--ok); }
+  .ic.spin { border-top-color:var(--accent); }
+  .step code { font-family:"JetBrains Mono","Cascadia Code",ui-monospace,monospace; font-size:14px;
+    background:#fff; border:1px solid var(--line); padding:1px 6px; border-radius:6px; }
+  .file { display:inline-flex; gap:8px; align-items:center; background:#fff; border:1px solid var(--line);
+    border-radius:10px; padding:8px 12px; margin:10px 8px 0 0; font-size:14px; opacity:0; }
+  .file .ext { font-size:11px; font-weight:700; color:#fff; background:#6c5ce7; border-radius:4px; padding:2px 5px; }
+  .file .ext.mmd { background:#ff3670; }
+  .composer { width:880px; margin:0 0 40px; background:#fff; border:1px solid var(--line); border-radius:16px;
+    min-height:92px; padding:16px 18px; font-size:17px; line-height:1.5; box-shadow:0 2px 10px rgba(0,0,0,.04); position:relative; }
+  .composer .ph { color:#a3a19a; }
+  .caret { display:inline-block; width:2px; height:20px; background:var(--ink); vertical-align:-4px; margin-left:1px; }
+  .send { position:absolute; right:14px; bottom:12px; width:34px; height:34px; border-radius:10px; background:#d8d5cc;
+    color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .send.on { background:var(--ink); }
+  /* ---------- canvas ---------- */
+  #canvas { background:#fff; opacity:0; overflow:hidden; }
+  #stage { position:absolute; left:0; top:0; transform-origin:0 0; }
+  #stage svg { position:absolute; left:0; top:0; }
+  .tab { position:absolute; left:20px; top:16px; background:#fff; border:1px solid var(--line); border-radius:10px;
+    padding:7px 12px; font-size:14px; color:var(--muted); box-shadow:0 2px 8px rgba(0,0,0,.06); z-index:5; }
+  .tab b { color:var(--ink); }
+  .caption { position:absolute; left:50%; bottom:22px; transform:translateX(-50%); z-index:5; opacity:0;
+    background:var(--ink); color:#fff; border-radius:999px; padding:10px 20px; font-size:16px; white-space:nowrap; }
+</style></head>
+<body>
+<div id="chat">
+  <div class="head"><span class="pill">skill ativa: <b>system-design-diagram</b></span></div>
+  <div class="thread">
+    <div class="user" id="userMsg"></div>
+    <div class="agent">
+      <div class="who" id="who" style="opacity:0">ASSISTENTE</div>
+      <div class="step" id="s0"><span class="ic"></span><span>Entendi o sistema: <b>9 componentes</b>, <b>8 fluxos</b>, 1 boundary (AWS VPC)</span></div>
+      <div class="step" id="s1"><span class="ic"></span><span>Diagrama escolhido: <b>Container (C4 nível 2)</b>, fluxo numerado</span></div>
+      <div class="step" id="s2"><span class="ic"></span><span>Gerando <code>diagram_gen.py spec.json -o pedidos</code></span></div>
+      <div class="step" id="s3"><span class="ic"></span><span>Revisão: título, legenda, setas rotuladas, sync × async <code>--validate OK</code></span></div>
+      <div><span class="file" id="f0"><span class="ext">EXC</span>pedidos.excalidraw</span><span class="file" id="f1"><span class="ext mmd">MMD</span>pedidos.mmd</span></div>
+    </div>
+  </div>
+  <div class="composer"><span id="typed"></span><span class="ph" id="ph">Descreva a arquitetura…</span><span class="caret" id="caret"></span><div class="send" id="send">↑</div></div>
+</div>
+<div id="canvas">
+  <div class="tab"><b>pedidos.excalidraw</b> · Excalidraw</div>
+  <div id="stage"></div>
+  <div class="caption" id="cap">Pronto: arraste o .excalidraw no Excalidraw e edite à vontade</div>
+</div>
+<script>
+const PROMPT = "Desenha o system design: app mobile chama um API Gateway, que manda pro serviço de pedidos (Java). O serviço grava no Postgres, usa Redis de cache e publica um evento no Kafka. Um worker em Go consome e cobra no Stripe.";
+const T = { type0: 0.7, type1: 5.2, send: 5.5, who: 6.0, s: [6.3, 7.0, 7.7, 8.6], files: 9.3, toCanvas: 10.2,
+            draw0: 10.7, stepDur: 0.62, zoomOut: 0, end: 0 };
+let SVGS = [], FOCUS = [], W = 0, H = 0;
+const clamp = (x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease = x => x<.5 ? 2*x*x : 1-Math.pow(-2*x+2,2)/2;
+const lerp = (a,b,t)=>a+(b-a)*t;
+
+window.init = async function(doc, plan) {
+  FOCUS = plan.focus;
+  const order = plan.steps;
+  for (let k = 0; k < order.length; k++) {
+    const vis = new Set(order.slice(0, k + 1).flat());
+    const els = doc.elements.map(e => ({...e, opacity: vis.has(e.id) ? 100 : 0}));
+    const svg = await window.exportToSvg({ elements: els, appState: {...doc.appState, exportBackground: false}, files: {} });
+    SVGS.push(svg);
+  }
+  W = parseFloat(SVGS[0].getAttribute("width")); H = parseFloat(SVGS[0].getAttribute("height"));
+  const stage = document.getElementById("stage");
+  stage.style.width = W + "px"; stage.style.height = H + "px";
+  SVGS.forEach((s, i) => { s.style.opacity = 0; stage.appendChild(s); });
+  T.zoomOut = T.draw0 + order.length * T.stepDur + 0.3;
+  T.end = T.zoomOut + 3.6;
+  return T.end;
+};
+
+function cam(box, maxScale) {
+  const vw = 1280, vh = 720, pad = 90;
+  const bw = Math.max(box[2] - box[0], 1), bh = Math.max(box[3] - box[1], 1);
+  const s = Math.min(maxScale, (vw - 2*pad) / bw, (vh - 2*pad) / bh);
+  const cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2;
+  return { s, x: vw/2 - cx*s, y: vh/2 - cy*s + 10 };
+}
+
+window.render = function(t) {
+  // ---- chat phase ----
+  const n = Math.floor(PROMPT.length * clamp((t - T.type0) / (T.type1 - T.type0)));
+  const sent = t >= T.send;
+  document.getElementById("typed").textContent = sent ? "" : PROMPT.slice(0, n);
+  document.getElementById("ph").style.display = (n > 0 && !sent) ? "none" : "inline";
+  document.getElementById("caret").style.opacity = sent ? 0 : (Math.floor(t * 2.2) % 2 ? 1 : 0.15);
+  document.getElementById("send").className = "send" + (n > 0 && !sent ? " on" : "");
+  const um = document.getElementById("userMsg"); um.textContent = PROMPT;
+  const pu = ease(clamp((t - T.send) / 0.35)); um.style.opacity = pu; um.style.transform = `translateY(${(1-pu)*8}px)`;
+  document.getElementById("who").style.opacity = clamp((t - T.who) / 0.3);
+  T.s.forEach((ts, i) => {
+    const el = document.getElementById("s" + i), p = ease(clamp((t - ts) / 0.3));
+    el.style.opacity = p; el.style.transform = `translateY(${(1-p)*6}px)`;
+    const ic = el.querySelector(".ic");
+    const doneAt = (T.s[i+1] ?? T.files) - 0.1;
+    if (t >= doneAt) { ic.className = "ic done"; ic.textContent = "✓"; }
+    else { ic.className = "ic spin"; ic.textContent = ""; ic.style.transform = `rotate(${t*540}deg)`; }
+    if (t >= doneAt) ic.style.transform = "none";
+  });
+  ["f0","f1"].forEach((id, i) => document.getElementById(id).style.opacity = clamp((t - T.files - i*0.2) / 0.3));
+
+  // ---- canvas phase ----
+  const pc = ease(clamp((t - T.toCanvas) / 0.45));
+  document.getElementById("canvas").style.opacity = pc;
+  document.getElementById("chat").style.opacity = 1 - pc;
+  if (!SVGS.length) return;
+  const fk = (t - T.draw0) / T.stepDur;           // passo contínuo
+  const k = clamp(Math.floor(fk), -1, SVGS.length - 1);
+  SVGS.forEach((s, i) => {
+    if (i < k) s.style.opacity = 0;
+    else if (i === k) s.style.opacity = 1;
+    else if (i === k + 1) s.style.opacity = ease(clamp((fk - Math.floor(fk)) / 0.55));
+    else s.style.opacity = 0;
+  });
+  if (k >= 0 && k < SVGS.length - 1) SVGS[k].style.opacity = 1;
+  // câmera: segue o passo atual com zoom de leitura, depois mostra tudo
+  const whole = cam([0, 0, W, H], 1.0);
+  const kk = clamp(Math.floor(fk + 1), 0, FOCUS.length - 1);
+  const f = FOCUS[kk];
+  const ctx = [Math.max(0, f[0] - 420), Math.max(0, f[1] - 180), Math.min(W, f[2] + 160), Math.min(H, f[3] + 180)];
+  let c = cam(kk >= FOCUS.length - 1 ? [0,0,W,H] : ctx, 0.95);
+  if (t < T.draw0) c = cam([0, 0, Math.min(W, 1100), Math.min(H, 620)], 0.95);
+  const pz = ease(clamp((t - T.zoomOut) / 1.1));
+  window.__cam = window.__cam || c;
+  const sm = 0.16; // suavização
+  window.__cam = { s: lerp(__cam.s, c.s, sm), x: lerp(__cam.x, c.x, sm), y: lerp(__cam.y, c.y, sm) };
+  const fin = { s: lerp(__cam.s, whole.s, pz), x: lerp(__cam.x, whole.x, pz), y: lerp(__cam.y, whole.y, pz) };
+  document.getElementById("stage").style.transform = `translate(${fin.x}px, ${fin.y}px) scale(${fin.s})`;
+  document.getElementById("cap").style.opacity = clamp((t - T.zoomOut - 1.2) / 0.4);
+};
+</script>
+</body></html>

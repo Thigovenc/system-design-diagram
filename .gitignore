@@ -3,3 +3,11 @@ __pycache__/
 *.skill
 /out/
 .DS_Store
+docs/demo/node_modules/
+docs/demo/exc.js
+docs/demo/fonts/
+docs/demo/frames/
+docs/demo/entry.js
+docs/demo/arch.excalidraw
+docs/demo/steps.json
+docs/demo/*.woff2

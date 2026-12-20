@@ -2,6 +2,8 @@
 
 Agent Skill (formato `SKILL.md`) que transforma uma ideia de arquitetura, descrita em texto, código ou notas, em **diagramas de system design legíveis e no padrão de mercado**, prontos para **Excalidraw**, **FigJam** ou **Mermaid**.
 
+![Demo: um prompt descrevendo a arquitetura vira um container diagram no Excalidraw](docs/demo.gif)
+
 Feita para quem tem a solução na cabeça e não quer perder tempo alinhando caixinha: devs back-end, arquitetos e quem está estudando para entrevista de system design.
 
 ## O que ela faz
@@ -44,6 +46,7 @@ system-design-diagram/        ← a skill (copie esta pasta)
 ├── scripts/diagram_gen.py    ← spec JSON → .excalidraw + .mmd
 └── assets/                   ← specs e saídas de exemplo
 examples/                     ← mais specs
+docs/                         ← GIF de demonstração e script que o gera
 tests/                        ← testes do gerador
 ```
 
@@ -94,6 +97,14 @@ Spec mínima:
 Referência completa: [`spec-format.md`](system-design-diagram/references/spec-format.md).
 
 O gerador calcula as camadas da esquerda para a direita (inclusive com ciclos), ordena os nós para reduzir cruzamentos, desvia setas que passariam por cima de caixas, prende setas e rótulos às caixas e gera a legenda só com o que foi usado.
+
+## Demo
+
+O GIF acima é gerado pelo próprio gerador e renderizado com o motor do Excalidraw. Para refazer depois de mudar a skill (requer Node, Python com Playwright, Google Chrome e ffmpeg):
+
+```bash
+docs/demo/build.sh
+```
 
 ## Testes
 

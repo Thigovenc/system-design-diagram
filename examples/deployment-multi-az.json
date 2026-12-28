@@ -1,0 +1,150 @@
+{
+  "type": "architecture",
+  "lang": "en",
+  "title": "Deployment diagram: Order System (production)",
+  "subtitle": "Multi-AZ \u00b7 active-active app tier \u00b7 primary/standby database",
+  "boundaries": [
+    {
+      "id": "region",
+      "label": "AWS Region us-east-1",
+      "type": "Region"
+    },
+    {
+      "id": "vpc",
+      "label": "VPC 10.0.0.0/16",
+      "type": "Network",
+      "parent": "region"
+    },
+    {
+      "id": "aza",
+      "label": "AZ us-east-1a",
+      "type": "Availability Zone",
+      "parent": "vpc"
+    },
+    {
+      "id": "azb",
+      "label": "AZ us-east-1b",
+      "type": "Availability Zone",
+      "parent": "vpc"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "users",
+      "label": "Users",
+      "kind": "person",
+      "layer": 0,
+      "row": 1
+    },
+    {
+      "id": "cdn",
+      "label": "CloudFront",
+      "kind": "cdn",
+      "tech": "CDN + WAF",
+      "layer": 1,
+      "row": 1
+    },
+    {
+      "id": "alb",
+      "label": "Load Balancer",
+      "kind": "lb",
+      "tech": "ALB",
+      "boundary": "vpc",
+      "layer": 2,
+      "row": 1
+    },
+    {
+      "id": "app_a",
+      "label": "Order Service x3",
+      "kind": "service",
+      "tech": "ECS Fargate",
+      "boundary": "aza",
+      "layer": 3,
+      "row": 0
+    },
+    {
+      "id": "app_b",
+      "label": "Order Service x3",
+      "kind": "service",
+      "tech": "ECS Fargate",
+      "boundary": "azb",
+      "layer": 3,
+      "row": 2
+    },
+    {
+      "id": "db_a",
+      "label": "Orders DB primary",
+      "kind": "database",
+      "tech": "RDS PostgreSQL",
+      "boundary": "aza",
+      "layer": 4,
+      "row": 0
+    },
+    {
+      "id": "db_b",
+      "label": "Orders DB standby",
+      "kind": "database",
+      "tech": "RDS PostgreSQL",
+      "boundary": "azb",
+      "layer": 4,
+      "row": 2
+    },
+    {
+      "id": "s3",
+      "label": "Invoices",
+      "kind": "storage",
+      "tech": "S3",
+      "boundary": "region",
+      "layer": 5,
+      "row": 0
+    }
+  ],
+  "edges": [
+    {
+      "from": "users",
+      "to": "cdn",
+      "label": "HTTPS"
+    },
+    {
+      "from": "cdn",
+      "to": "alb",
+      "label": "Forwards /api/*"
+    },
+    {
+      "from": "alb",
+      "to": "app_a",
+      "label": "Routes",
+      "protocol": "HTTP"
+    },
+    {
+      "from": "alb",
+      "to": "app_b",
+      "label": "Routes",
+      "protocol": "HTTP"
+    },
+    {
+      "from": "app_a",
+      "to": "db_a",
+      "label": "Reads/writes",
+      "protocol": "SQL"
+    },
+    {
+      "from": "app_b",
+      "to": "db_a",
+      "label": "Reads/writes",
+      "protocol": "SQL"
+    },
+    {
+      "from": "db_a",
+      "to": "db_b",
+      "label": "Sync replication",
+      "style": "data"
+    },
+    {
+      "from": "app_a",
+      "to": "s3",
+      "label": "Stores PDF",
+      "protocol": "HTTPS"
+    }
+  ]
+}

@@ -1,41 +1,41 @@
 ---
-title: "Container diagram: Sistema de Pedidos"
+title: "Container diagram: Order System"
 ---
 flowchart LR
-    customer(["<b>Cliente</b><br/><i>Compra pelo app ou site</i>"])
+    customer(["<b>Customer</b><br/><i>Buys through the app or website</i>"])
     spa["<b>Web / Mobile App</b><br/>[React / Kotlin]"]
-    psp["<b>Gateway de pagamento</b><br/>[Stripe]"]
+    psp["<b>Payment provider</b><br/>[Stripe]"]
     subgraph b_aws["AWS · us-east-1 · VPC"]
-        gw["<b>API Gateway</b><br/>[Kong]<br/><i>Auth, rate limit</i>"]
-        orders["<b>Order Service</b><br/>[Java / Spring]<br/><i>Cria e consulta pedidos</i>"]
-        redis[("<b>Cache de pedidos</b><br/>[Redis]")]
+        gw["<b>API Gateway</b><br/>[Kong]<br/><i>Auth, rate limiting</i>"]
+        orders["<b>Order Service</b><br/>[Java / Spring]<br/><i>Creates and queries orders</i>"]
+        redis[("<b>Order cache</b><br/>[Redis]")]
         db[("<b>Orders DB</b><br/>[PostgreSQL]")]
         topic[/"<b>order-events</b><br/>[Kafka]"/]
-        payment["<b>Payment Worker</b><br/>[Go]<br/><i>Consome OrderCreated</i>"]
+        payment["<b>Payment Worker</b><br/>[Go]<br/><i>Consumes OrderCreated</i>"]
     end
-    customer -->|"1. Faz pedido"| spa
+    customer -->|"1. Places order"| spa
     spa -->|"2. POST /orders [HTTPS/JSON]"| gw
-    gw -->|"3. Encaminha [gRPC]"| orders
-    orders -->|"4. Grava pedido [SQL/TCP]"| db
-    orders -->|"Lê/escreve cache [RESP]"| redis
-    orders -.->|"5. Publica OrderCreated"| topic
-    topic -.->|"6. Consome"| payment
-    payment -->|"7. Cobra [HTTPS]"| psp
-    classDef cache fill:#ffd8a8,stroke:#1e1e1e,color:#000
-    classDef client fill:#a5d8ff,stroke:#1e1e1e,color:#000
-    classDef database fill:#ffec99,stroke:#1e1e1e,color:#000
-    classDef external fill:#e9ecef,stroke:#1e1e1e,color:#000,stroke-dasharray:5 5
-    classDef gateway fill:#99e9f2,stroke:#1e1e1e,color:#000
+    gw -->|"3. Routes [gRPC]"| orders
+    orders -->|"4. Stores order [SQL/TCP]"| db
+    orders -->|"Reads/writes cache [RESP]"| redis
+    orders -.->|"5. Publishes OrderCreated"| topic
+    topic -.->|"6. Consumes"| payment
+    payment -->|"7. Charges [HTTPS]"| psp
     classDef person fill:#d0bfff,stroke:#1e1e1e,color:#000
+    classDef client fill:#a5d8ff,stroke:#1e1e1e,color:#000
+    classDef gateway fill:#99e9f2,stroke:#1e1e1e,color:#000
     classDef service fill:#b2f2bb,stroke:#1e1e1e,color:#000
+    classDef cache fill:#ffd8a8,stroke:#1e1e1e,color:#000
+    classDef database fill:#ffec99,stroke:#1e1e1e,color:#000
     classDef topic fill:#ffc9c9,stroke:#1e1e1e,color:#000
     classDef worker fill:#b2f2bb,stroke:#1e1e1e,color:#000
-    class redis cache
-    class spa client
-    class db database
-    class psp external
-    class gw gateway
+    classDef external fill:#e9ecef,stroke:#1e1e1e,color:#000,stroke-dasharray:5 5
     class customer person
+    class spa client
+    class gw gateway
     class orders service
+    class redis cache
+    class db database
     class topic topic
     class payment worker
+    class psp external

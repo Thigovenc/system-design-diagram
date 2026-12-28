@@ -5,84 +5,89 @@ description: Turns a system design idea (described in words, code or notes) into
 
 # System Design Diagram
 
-Objetivo: pegar a ideia que está na cabeça do usuário ("tenho uma API que recebe pedido, joga numa fila e um worker processa…") e entregar um diagrama que outro engenheiro entende em 10 segundos, seguindo os padrões que o mercado usa (C4 model, UML, crow's foot, Enterprise Integration Patterns, guias de diagramação da AWS, Azure e Google Cloud).
+Goal: take the idea in the user's head ("I have an API that takes orders, drops them on a queue and a worker processes them…") and deliver a diagram another engineer understands in 10 seconds. Follow the standards the industry uses: C4 model, UML, crow's foot, Enterprise Integration Patterns, and the AWS, Azure and Google Cloud diagramming guides.
 
-Arquivos desta skill (leia sob demanda, não todos de uma vez):
-- `references/standards.md`: C4, catálogo de diagramas do Azure WAF, arc42, ícones de nuvem. Leia quando precisar justificar uma escolha ou o usuário pedir "padrão de mercado".
-- `references/notation.md`: **linguagem visual** (formas, cores, setas, boundaries, sequência UML, ERD, EIP). Leia sempre antes de desenhar.
-- `references/diagram-catalog.md`: qual diagrama responde qual pergunta + padrões de system design (cache-aside, outbox, CQRS, saga, DLQ...) e como desenhar cada um.
-- `references/formats.md`: Excalidraw (conector e JSON), FigJam (conector Figma / Mermaid), Mermaid, PlantUML.
-- `references/interview-mode.md`: roteiro para entrevista e design review.
-- `references/spec-format.md`: spec JSON do gerador.
-- `scripts/diagram_gen.py`: spec JSON → `.excalidraw` + `.mmd`, com layout, legenda, bindings e validação.
-- `assets/example-*.json`: specs de exemplo.
+Files in this skill (read on demand, not all at once):
+- `references/notation.md`: the **visual language** (shapes, colors, arrows, boundaries, UML sequence, ERD, EIP). Read it before every drawing.
+- `references/diagram-catalog.md`: which diagram answers which question, plus system design patterns (cache-aside, outbox, CQRS, saga, DLQ…) and how to draw each one.
+- `references/formats.md`: Excalidraw (connector and JSON), FigJam (Figma connector / Mermaid), Mermaid, PlantUML.
+- `references/spec-format.md`: the generator's JSON spec.
+- `references/standards.md`: C4, the Azure WAF diagram catalog, arc42, cloud icons. Read it when you need to justify a choice or the user asks for "industry standard".
+- `references/interview-mode.md`: playbook for interviews and design reviews.
+- `scripts/diagram_gen.py`: JSON spec → `.excalidraw` + `.mmd`, with layout, legend, bindings and validation.
+- `assets/example-*.json`: example specs, in English and Brazilian Portuguese (`*.pt-BR.json`).
 
-## Fluxo de trabalho
+## Workflow
 
-### 1. Entender antes de desenhar
-Extraia do texto, código ou repo do usuário:
-- **Atores/pontos de entrada**: usuários, apps, sistemas parceiros, cron.
-- **Containers**: serviços, APIs, workers, gateways, LBs, CDN.
-- **Dados**: bancos (qual), cache, storage, search.
-- **Assíncrono**: filas, tópicos, streams.
-- **Externos**: o que não é do usuário (pagamento, e-mail, IdP).
-- **Fluxos**: quem chama quem, sync ou async, protocolo, e o **happy path**.
-- **Limites**: sistema, VPC/região, bounded context, time dono.
+### 1. Understand before drawing
+Extract from the user's text, code or repo:
+- **Actors / entry points**: users, apps, partner systems, cron jobs.
+- **Containers**: services, APIs, workers, gateways, load balancers, CDN.
+- **Data**: databases (which one), cache, object storage, search.
+- **Async**: queues, topics, streams.
+- **External systems**: anything the user doesn't own (payments, email, identity provider).
+- **Flows**: who calls whom, sync or async, protocol, and the **happy path**.
+- **Boundaries**: system, VPC/region/AZ, bounded context, owning team.
 
-Se faltar algo essencial, faça **no máximo uma pergunta**. Caso contrário, assuma o mais razoável e **liste as suposições** na entrega.
+If something essential is missing, ask **at most one question**. Otherwise assume the most reasonable option and **list your assumptions** when you deliver.
 
-Se o usuário passar código, descubra os componentes pelo próprio código: `docker-compose.yml`, manifests de K8s, Terraform, `application.yml`/`.env.example` (URLs de banco e broker), clientes HTTP, producers e consumers de mensagens, rotas de controllers.
+When the user shares code, find the components in the code itself:
+- `docker-compose.yml`, Kubernetes manifests, Terraform;
+- `application.yml` / `.env.example` (database and broker URLs);
+- HTTP clients, message producers and consumers, controller routes.
 
-### 2. Escolher o(s) diagrama(s)
-Use a tabela de `references/diagram-catalog.md`. Regra: **um diagrama por pergunta**. Sequência típica de zoom: Context → Container → (Component | Sequence do fluxo crítico | Deployment).
+### 2. Pick the diagram(s)
+Use the table in `references/diagram-catalog.md`. Rule: **one diagram per question**. Typical zoom path: Context → Container → (Component | Sequence of the critical flow | Deployment).
 
-Para entrevista ou design review, siga `references/interview-mode.md`.
+For interviews or design reviews, follow `references/interview-mode.md`.
 
-### 3. Aplicar a linguagem visual (resumo de `notation.md`)
-- **Título com tipo + escopo** e subtítulo com nível/versão/data. Ex.: "Container diagram: Sistema de Pedidos".
-- **Legenda** sempre.
-- Cada elemento: **nome + [Tipo: Tecnologia] + descrição curta**.
-- Cor = papel (pessoa roxo, client azul, borda ciano, serviço verde, dados amarelo, cache laranja, fila vermelho claro, externo cinza tracejado). Nunca só cor: o tipo também vai no texto.
-- Setas **unidirecionais**, do iniciador para a dependência, **rotuladas com verbo + objeto [protocolo]**. Sólida = síncrona; **tracejada = assíncrona**; pontilhada = retorno; triângulo = fluxo de dados/replicação.
-- Numere os passos quando o diagrama conta um fluxo.
-- Fluxo da **esquerda para a direita** (sequência: de cima para baixo). Externos na borda.
-- 5–15 elementos. Passou de ~20 → divida.
-- Boundaries tracejados para sistema, VPC, região, bounded context, time.
+### 3. Apply the visual language (summary of `notation.md`)
+- **Title with type + scope**, and a subtitle with level, version and date. Example: "Container diagram: Order System".
+- **Always a legend.**
+- Every element: **name + [Type: Technology] + short description**.
+- Color = role: person purple, client blue, edge cyan, service green, data yellow (databases as cylinders), cache orange, queue light red, external gray and dashed. Never color alone: the type is also in the text.
+- Arrows go **one way**, from the initiator to the dependency, **labeled verb + object [protocol]**. Solid = sync; **dashed = async**; dotted = return; triangle head = data flow / replication.
+- Number the steps when the diagram tells a flow.
+- Flow goes **left to right** (sequence diagrams: top to bottom). External systems on the edge.
+- 5–15 elements. More than ~20 → split.
+- Dashed boundaries for system, VPC, region, AZ, bounded context, team. Nest them with `parent` (Region > VPC > AZ), at most 2–3 levels.
 
-### 4. Gerar no formato certo
-Veja `references/formats.md`. Decisão rápida:
-1. **Conector Excalidraw disponível** → leia o `read_me` dele e desenhe por lá com as convenções acima.
-2. **Conector Figma disponível e o usuário quer FigJam** → gere Mermaid (flowchart / sequenceDiagram / stateDiagram-v2 / erDiagram; **sem emojis**; C4 nativo não é suportado, então use flowchart + subgraph) e chame `generate_diagram`. Para iterar, reutilize o `fileKey`.
-3. **Sem conector** → escreva a spec (`references/spec-format.md`) e rode:
+### 4. Produce the right format
+See `references/formats.md`. Quick decision:
+1. **Excalidraw connector available** → read its `read_me` and draw there using the conventions above.
+2. **Figma connector available and the user wants FigJam** → write Mermaid and call `generate_diagram`. Supported: flowchart, sequenceDiagram, stateDiagram-v2, erDiagram. **No emojis**. Native C4 isn't supported, so use flowchart + subgraph. To iterate, reuse the `fileKey`.
+3. **No connector** → write the spec (`references/spec-format.md`) and run:
    ```bash
-   python3 scripts/diagram_gen.py spec.json -o <nome>
+   python3 scripts/diagram_gen.py spec.json -o <name>
    ```
-   Isso gera `<nome>.excalidraw` (abrir em excalidraw.com → Open, ou arrastar o arquivo) e `<nome>.mmd` (Mermaid para README/PR/FigJam/mermaid.live). O script valida o arquivo e falha se houver referências quebradas.
-4. **Destino é documentação em repo** → Mermaid em bloco de código (ou C4-PlantUML/Structurizr se o repo já usa).
+   This writes `<name>.excalidraw` (open at excalidraw.com → Open, or drag the file in) and `<name>.mmd` (Mermaid for README/PR/FigJam/mermaid.live). The script validates the file and fails on broken references.
+   - Set `"lang"` in the spec to the user's language: `"en"` (default) or `"pt-BR"`. It translates the legend and type labels; you write the node and arrow labels in that language yourself.
+   - Sequence specs support `alt` / `opt` / `loop` / `par` / `critical` / `break` fragments; activation bars are drawn automatically from sync calls and their returns.
+4. **Target is documentation in a repo** → Mermaid in a code block (or C4-PlantUML / Structurizr if the repo already uses them).
 
-Tipos que o gerador não cobre (ERD, state, flowchart de decisão, C4 nativo): escreva Mermaid direto, usando os exemplos de `diagram-catalog.md` e `formats.md`.
+Types the generator doesn't cover (ERD, state, decision flowcharts, native C4): write Mermaid directly, using the examples in `diagram-catalog.md` and `formats.md`.
 
-### 5. Revisar antes de entregar (checklist C4 + Azure WAF)
-- [ ] Título diz tipo e escopo? Há legenda?
-- [ ] Todo elemento tem nome, tipo, tecnologia (quando aplicável) e responsabilidade?
-- [ ] Toda seta tem uma direção só, rótulo específico (nada de "usa") e protocolo entre containers?
-- [ ] Sync e async visivelmente diferentes, e não só pela cor?
-- [ ] Mesmo nível de abstração em todo o diagrama (nada de classe ao lado de sistema)?
-- [ ] O fluxo principal dá pra seguir só olhando o desenho?
-- [ ] Sem caixas sobrepostas e sem setas atravessando caixas?
-- [ ] Cada componente aparece uma vez só?
-- [ ] O diagrama está correto e não engana (ex.: PaaS desenhado dentro de subnet sem estar lá)?
-- [ ] Acrônimos explicados?
-- [ ] Rodou `--validate` (quando gerou `.excalidraw`)?
+### 5. Review before delivering (C4 + Azure WAF checklist)
+- [ ] Does the title state type and scope? Is there a legend?
+- [ ] Does every element have a name, type, technology (when relevant) and responsibility?
+- [ ] Does every arrow go one way, with a specific label (never just "uses") and a protocol between containers?
+- [ ] Are sync and async visibly different, and not only by color?
+- [ ] Is the whole diagram at one level of abstraction (no class next to a system)?
+- [ ] Can you follow the main flow just by looking at it?
+- [ ] No overlapping boxes, no arrows crossing through boxes?
+- [ ] Does each component appear only once?
+- [ ] Is it accurate, not misleading (e.g. a PaaS drawn inside a subnet it isn't in)?
+- [ ] Are acronyms explained?
+- [ ] Did you run `--validate` (when you produced `.excalidraw`)?
 
-### 6. Entregar
-- Envie os arquivos (`.excalidraw` e `.mmd`) ou o link do conector.
-- Escreva **3–5 linhas**: o que o diagrama mostra e o fluxo principal em uma frase.
-- Liste as **suposições** ("assumi que o worker escreve no mesmo Postgres") para o usuário corrigir.
-- Ofereça **o próximo zoom**: sequence do fluxo crítico, caminho de falha (timeout, retry, DLQ, compensação), deployment ou ERD.
+### 6. Deliver
+- Send the files (`.excalidraw` and `.mmd`) or the connector link.
+- Write **3–5 lines**: what the diagram shows and the main flow in one sentence.
+- List your **assumptions** ("I assumed the worker writes to the same Postgres") so the user can correct them.
+- Offer **the next zoom level**: a sequence of the critical flow, the failure path (timeout, retry, DLQ, compensation), deployment or ERD.
 
-## Princípios
-- Diagrama é comunicação, não arte: clareza > estética.
-- Precisão > simplificação: não esconda um componente que muda o comportamento (fila, cache, réplica).
-- Consistência entre os diagramas do mesmo sistema: mesmo nome, cor e posição relativa para o mesmo elemento.
-- Responda no idioma do usuário (rótulos inclusive), mas mantenha nomes técnicos e de produtos como são (Kafka, PostgreSQL, API Gateway).
+## Principles
+- A diagram is communication, not art: clarity over looks.
+- Accuracy over simplification: don't hide a component that changes behavior (queue, cache, replica).
+- Consistency across diagrams of the same system: same name, color and relative position for the same element.
+- Answer in the user's language (labels included), but keep technical and product names as they are (Kafka, PostgreSQL, API Gateway).

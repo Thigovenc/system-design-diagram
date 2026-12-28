@@ -1,0 +1,130 @@
+{
+  "type": "sequence",
+  "lang": "pt-BR",
+  "title": "Sequence: criar pedido",
+  "subtitle": "Sistema de Pedidos · POST /orders · happy path + pagamento recusado",
+  "autonumber": true,
+  "participants": [
+    {
+      "id": "client",
+      "label": "App",
+      "kind": "client"
+    },
+    {
+      "id": "gw",
+      "label": "API Gateway",
+      "kind": "gateway",
+      "tech": "Kong"
+    },
+    {
+      "id": "orders",
+      "label": "Order Service",
+      "kind": "service"
+    },
+    {
+      "id": "db",
+      "label": "Orders DB",
+      "kind": "database",
+      "tech": "PostgreSQL"
+    },
+    {
+      "id": "psp",
+      "label": "Provedor de pagamento",
+      "kind": "external",
+      "tech": "Stripe"
+    },
+    {
+      "id": "kafka",
+      "label": "order-events",
+      "kind": "topic",
+      "tech": "Kafka"
+    }
+  ],
+  "messages": [
+    {
+      "from": "client",
+      "to": "gw",
+      "label": "POST /orders (Idempotency-Key)"
+    },
+    {
+      "from": "gw",
+      "to": "orders",
+      "label": "createOrder()"
+    },
+    {
+      "note": "Transactional outbox: pedido + evento na mesma transação",
+      "over": "orders"
+    },
+    {
+      "from": "orders",
+      "to": "db",
+      "label": "INSERT order + outbox"
+    },
+    {
+      "from": "db",
+      "to": "orders",
+      "label": "ok",
+      "style": "return"
+    },
+    {
+      "fragment": "loop",
+      "label": "até 3 tentativas, backoff exponencial",
+      "messages": [
+        {
+          "from": "orders",
+          "to": "psp",
+          "label": "POST /charges"
+        },
+        {
+          "from": "psp",
+          "to": "orders",
+          "label": "resultado da cobrança",
+          "style": "return"
+        }
+      ]
+    },
+    {
+      "fragment": "alt",
+      "label": "pagamento aprovado",
+      "messages": [
+        {
+          "from": "orders",
+          "to": "kafka",
+          "label": "publish OrderPaid",
+          "style": "async"
+        },
+        {
+          "from": "orders",
+          "to": "gw",
+          "label": "201 Created",
+          "style": "return"
+        }
+      ],
+      "else": [
+        {
+          "label": "recusado",
+          "messages": [
+            {
+              "from": "orders",
+              "to": "kafka",
+              "label": "publish OrderRejected",
+              "style": "async"
+            },
+            {
+              "from": "orders",
+              "to": "gw",
+              "label": "402 Payment Required",
+              "style": "return"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": "gw",
+      "to": "client",
+      "label": "resposta HTTP",
+      "style": "return"
+    }
+  ]
+}

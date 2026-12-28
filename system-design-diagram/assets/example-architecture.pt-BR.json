@@ -1,0 +1,151 @@
+{
+  "type": "architecture",
+  "title": "Container diagram: Sistema de Pedidos",
+  "subtitle": "C4 nível 2 · escopo: Sistema de Pedidos · v2 · 2026-12-28",
+  "direction": "LR",
+  "c4Labels": true,
+  "legend": true,
+  "boundaries": [
+    {
+      "id": "aws",
+      "label": "AWS · us-east-1 · VPC",
+      "type": "Deployment boundary"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "customer",
+      "label": "Cliente",
+      "kind": "person",
+      "desc": "Compra pelo app ou site",
+      "layer": 0
+    },
+    {
+      "id": "spa",
+      "label": "Web / Mobile App",
+      "kind": "client",
+      "tech": "React / Kotlin",
+      "layer": 1
+    },
+    {
+      "id": "gw",
+      "label": "API Gateway",
+      "kind": "gateway",
+      "tech": "Kong",
+      "desc": "Auth, rate limit",
+      "boundary": "aws",
+      "layer": 2
+    },
+    {
+      "id": "orders",
+      "label": "Order Service",
+      "kind": "service",
+      "tech": "Java / Spring",
+      "desc": "Cria e consulta pedidos",
+      "boundary": "aws",
+      "layer": 3
+    },
+    {
+      "id": "redis",
+      "label": "Cache de pedidos",
+      "kind": "cache",
+      "tech": "Redis",
+      "boundary": "aws",
+      "layer": 4,
+      "row": 0
+    },
+    {
+      "id": "db",
+      "label": "Orders DB",
+      "kind": "database",
+      "tech": "PostgreSQL",
+      "boundary": "aws",
+      "layer": 4,
+      "row": 1
+    },
+    {
+      "id": "topic",
+      "label": "order-events",
+      "kind": "topic",
+      "tech": "Kafka",
+      "boundary": "aws",
+      "layer": 4,
+      "row": 2
+    },
+    {
+      "id": "payment",
+      "label": "Payment Worker",
+      "kind": "worker",
+      "tech": "Go",
+      "desc": "Consome OrderCreated",
+      "boundary": "aws",
+      "layer": 5,
+      "row": 2
+    },
+    {
+      "id": "psp",
+      "label": "Gateway de pagamento",
+      "kind": "external",
+      "tech": "Stripe",
+      "layer": 6,
+      "row": 2
+    }
+  ],
+  "edges": [
+    {
+      "from": "customer",
+      "to": "spa",
+      "label": "Faz pedido",
+      "step": 1
+    },
+    {
+      "from": "spa",
+      "to": "gw",
+      "label": "POST /orders",
+      "protocol": "HTTPS/JSON",
+      "step": 2
+    },
+    {
+      "from": "gw",
+      "to": "orders",
+      "label": "Encaminha",
+      "protocol": "gRPC",
+      "step": 3
+    },
+    {
+      "from": "orders",
+      "to": "db",
+      "label": "Grava pedido",
+      "protocol": "SQL/TCP",
+      "step": 4
+    },
+    {
+      "from": "orders",
+      "to": "redis",
+      "label": "Lê/escreve cache",
+      "protocol": "RESP"
+    },
+    {
+      "from": "orders",
+      "to": "topic",
+      "label": "Publica OrderCreated",
+      "style": "async",
+      "step": 5
+    },
+    {
+      "from": "topic",
+      "to": "payment",
+      "label": "Consome",
+      "style": "async",
+      "step": 6
+    },
+    {
+      "from": "payment",
+      "to": "psp",
+      "label": "Cobra",
+      "protocol": "HTTPS",
+      "step": 7
+    }
+  ],
+  "lang": "pt-BR"
+}

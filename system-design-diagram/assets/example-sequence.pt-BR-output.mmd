@@ -1,0 +1,28 @@
+---
+title: "Sequence: criar pedido"
+---
+sequenceDiagram
+    autonumber
+    participant client as App
+    participant gw as API Gateway (Kong)
+    participant orders as Order Service
+    participant db as Orders DB (PostgreSQL)
+    participant psp as Provedor de pagamento (Stripe)
+    participant kafka as order-events (Kafka)
+    client->>+gw: POST /orders (Idempotency-Key)
+    gw->>+orders: createOrder()
+    Note over orders: Transactional outbox: pedido + evento na mesma transação
+    orders->>+db: INSERT order + outbox
+    db-->>-orders: ok
+    loop até 3 tentativas, backoff exponencial
+        orders->>+psp: POST /charges
+        psp-->>-orders: resultado da cobrança
+    end
+    alt pagamento aprovado
+        orders-)kafka: publish OrderPaid
+        orders-->>gw: 201 Created
+    else recusado
+        orders-)kafka: publish OrderRejected
+        orders-->>-gw: 402 Payment Required
+    end
+    gw-->>-client: resposta HTTP

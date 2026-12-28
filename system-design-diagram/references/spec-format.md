@@ -1,23 +1,25 @@
-# Spec JSON do gerador (`scripts/diagram_gen.py`)
+# Generator JSON spec (`scripts/diagram_gen.py`)
 
-Uma spec descreve o diagrama; o gerador cuida de layout, cores, legenda, bindings e validação, e produz `.excalidraw` + `.mmd`.
+A spec describes the diagram. The generator handles layout, colors, legend, bindings and validation, and writes `.excalidraw` + `.mmd`.
 
-## Arquitetura (`"type": "architecture"`, default)
+## Architecture (`"type": "architecture"`, the default)
 
 ```json
 {
   "type": "architecture",
-  "title": "Container diagram: <Sistema>",
-  "subtitle": "C4 nível 2 · escopo: <...> · v1 · <data>",
+  "lang": "en",
+  "title": "Container diagram: <System>",
+  "subtitle": "C4 level 2 · scope: <...> · v1 · <date>",
   "direction": "LR",
   "c4Labels": true,
   "legend": true,
   "boundaries": [
-    {"id": "aws", "label": "AWS · us-east-1 · VPC", "type": "Deployment boundary", "color": "#868e96"}
+    {"id": "region", "label": "AWS Region us-east-1", "type": "Region"},
+    {"id": "vpc", "label": "VPC 10.0.0.0/16", "type": "Network", "parent": "region"}
   ],
   "nodes": [
     {"id": "api", "label": "Order API", "kind": "service", "tech": "Java / Spring",
-     "desc": "Cria e consulta pedidos", "boundary": "aws", "layer": 2, "row": 0}
+     "desc": "Creates and queries orders", "boundary": "vpc", "layer": 2, "row": 0}
   ],
   "edges": [
     {"from": "client", "to": "api", "label": "POST /orders", "protocol": "HTTPS/JSON",
@@ -26,56 +28,92 @@ Uma spec descreve o diagrama; o gerador cuida de layout, cores, legenda, binding
 }
 ```
 
-### Campos de nó
-| Campo | Obrig. | Descrição |
-|---|---|---|
-| `id` | sim | Único, sem espaços |
-| `label` | sim | Nome curto |
-| `kind` | não (default `service`) | Ver tabela em `notation.md` §1 |
-| `tech` | recomendado | Tecnologia (`PostgreSQL`, `Kafka`, `Go`) |
-| `desc` | recomendado | Responsabilidade em ≤ 8 palavras |
-| `boundary` | não | id do boundary que o contém |
-| `layer` | não | Coluna (0 = esquerda). Se omitido em todos, é calculado pelas setas |
-| `row` | não | Linha dentro da coluna (0 = topo). Use para alinhar coisas relacionadas na mesma altura |
-| `typeLabel` | não | Sobrescreve o rótulo de tipo (ex.: `"Container"`) |
-| `color`, `width`, `height`, `fontSize` | não | Ajustes pontuais (evite: quebram consistência) |
-
-### Campos de aresta
-| Campo | Descrição |
+### Top-level fields
+| Field | Description |
 |---|---|
-| `from`, `to` | ids dos nós (iniciador → dependência) |
-| `label` | verbo + objeto |
+| `lang` | `"en"` (default) or `"pt-BR"`. Translates the legend and the type labels (`[Database: …]` / `[Banco de dados: …]`). Node and edge labels are yours: write them in the same language. `--lang` on the command line overrides it |
+| `title`, `subtitle` | Title with type + scope; subtitle with level, scope, version, date |
+| `direction` | Mermaid direction (`LR` default, `TD`) |
+| `c4Labels` | `true` (default) shows `[Type: Technology]`; `false` shows only `[Technology]` |
+| `legend` | `true` (default) adds a legend with only the kinds and line styles the diagram uses |
+
+### Boundary fields
+| Field | Description |
+|---|---|
+| `id`, `label` | Unique id and visible name |
+| `type` | Shown in brackets after the label (`Region`, `Network`, `Software System`, `Bounded context`…) |
+| `parent` | id of the enclosing boundary, for nesting (Region > VPC > AZ). Max 2–3 levels |
+| `color` | Border color (default gray `#868e96`) |
+
+A boundary wraps the nodes that point at it plus its child boundaries. Nodes should point at the **innermost** boundary they live in.
+
+### Node fields
+| Field | Required | Description |
+|---|---|---|
+| `id` | yes | Unique, no spaces |
+| `label` | yes | Short name |
+| `kind` | no (default `service`) | See the table in `notation.md` §1 |
+| `tech` | recommended | Technology (`PostgreSQL`, `Kafka`, `Go`) |
+| `desc` | recommended | Responsibility in ≤ 8 words |
+| `boundary` | no | id of the innermost boundary that contains it |
+| `layer` | no | Column (0 = left). If omitted on every node, it's computed from the edges (cycles are fine) |
+| `row` | no | Row within the column (0 = top). Use it to line related things up at the same height |
+| `typeLabel` | no | Overrides the type label (e.g. `"Container"`) |
+| `color`, `width`, `height`, `fontSize` | no | One-off tweaks (avoid them: they break consistency). Boxes already grow to fit their text |
+
+### Edge fields
+| Field | Description |
+|---|---|
+| `from`, `to` | Node ids (initiator → dependency) |
+| `label` | Verb + object |
 | `protocol` | `HTTPS/JSON`, `gRPC`, `SQL/TCP`, `AMQP`, `Kafka/Avro`, `WebSocket` |
 | `style` | `sync` (default), `async`, `return`, `data` |
-| `step` | número do passo no fluxo (opcional) |
+| `step` | Step number in the flow (optional) |
 
-### Dicas de layout
-- Defina `layer` em todos os nós para controle total (recomendado acima de ~8 nós).
-- Coloque nós que se falam muito em `row` iguais para setas retas.
-- Coisas da mesma camada empilhadas: mesmo `layer`, `row` 0, 1, 2...
-- Externos: última camada.
+### Layout tips
+- Set `layer` on every node for full control (recommended above ~8 nodes).
+- Put nodes that talk a lot in the same `row` for straight arrows.
+- Stack things in the same layer: same `layer`, `row` 0, 1, 2…
+- External systems: last layer.
+- The generator widens a column gap to fit the longest label crossing it, spreads arrows that share a box side, and routes an arrow around boxes when a straight line would cross one.
 
-## Sequência (`"type": "sequence"`)
+## Sequence (`"type": "sequence"`)
 ```json
 {
   "type": "sequence",
-  "title": "Sequence: <cenário>",
-  "subtitle": "<sistema> · <happy path | falha>",
+  "lang": "en",
+  "title": "Sequence: <scenario>",
+  "subtitle": "<system> · <happy path | failure>",
   "autonumber": true,
   "participants": [{"id": "api", "label": "Order API", "kind": "service", "tech": "Java"}],
   "messages": [
     {"from": "client", "to": "api", "label": "POST /orders"},
-    {"note": "texto da nota", "over": "api"},
-    {"from": "api", "to": "client", "label": "201 Created", "style": "return"}
+    {"note": "note text", "over": "api"},
+    {"fragment": "loop", "label": "up to 3 retries", "messages": [
+      {"from": "api", "to": "psp", "label": "POST /charges"},
+      {"from": "psp", "to": "api", "label": "result", "style": "return"}
+    ]},
+    {"fragment": "alt", "label": "approved", "messages": [
+      {"from": "api", "to": "client", "label": "201 Created", "style": "return"}
+    ], "else": [
+      {"label": "declined", "messages": [
+        {"from": "api", "to": "client", "label": "402", "style": "return"}
+      ]}
+    ]}
   ]
 }
 ```
-`style` das mensagens: `sync` (default), `async`, `return`. Mensagem com `from == to` vira self-call.
+- Message `style`: `sync` (default), `async`, `return`. A message with `from == to` is a self-call.
+- `fragment`: `alt`, `opt`, `loop`, `par`, `critical`, `break`. `else` holds the extra sections (`else` for `alt`, `and` for `par`). Fragments can be nested.
+- Activation bars are automatic: a sync call A→B keeps B active until B's last return to A before A calls B again. In Mermaid this becomes matching `+`/`-`.
 
-## Comandos
+## Commands
 ```bash
-python3 scripts/diagram_gen.py spec.json -o saida            # .excalidraw + .mmd
-python3 scripts/diagram_gen.py spec.json -o saida --only mermaid
-python3 scripts/diagram_gen.py --validate saida.excalidraw
+python3 scripts/diagram_gen.py spec.json -o out            # .excalidraw + .mmd
+python3 scripts/diagram_gen.py spec.json -o out --only mermaid
+python3 scripts/diagram_gen.py spec.json -o out --lang pt-BR
+python3 scripts/diagram_gen.py --validate out.excalidraw
 ```
-Exemplos completos: `assets/example-architecture.json`, `assets/example-sequence.json`.
+Exit codes: `0` ok, `1` validation error, `2` spec error (unknown node, participant or fragment).
+
+Full examples: `assets/example-architecture.json`, `assets/example-sequence.json` and their `*.pt-BR.json` versions.

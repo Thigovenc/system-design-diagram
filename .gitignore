@@ -11,3 +11,7 @@ docs/demo/entry.js
 docs/demo/arch.excalidraw
 docs/demo/steps.json
 docs/demo/*.woff2
+docs/demo/frames*/
+docs/demo/arch*.excalidraw
+docs/demo/steps*.json
+docs/demo/still*.jpg

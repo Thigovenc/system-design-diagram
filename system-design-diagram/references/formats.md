@@ -1,31 +1,32 @@
-# Formatos de saída e ferramentas
+# Output formats and tools
 
-Ordem de preferência para cada destino:
+Preferred order for each destination:
 
-| Destino | 1ª opção | 2ª opção | 3ª opção |
+| Destination | 1st choice | 2nd choice | 3rd choice |
 |---|---|---|---|
-| **Excalidraw** | Conector Excalidraw (MCP) se disponível na sessão | `scripts/diagram_gen.py` → `.excalidraw` | JSON escrito à mão seguindo §1 |
-| **FigJam** | Conector Figma (`generate_diagram`) com Mermaid | Mermaid colado num plugin/import de Mermaid no FigJam | Excalidraw → exportar SVG/PNG → colar no FigJam |
-| **README / PR / ADR / Notion / Confluence** | Mermaid em bloco de código | PlantUML / C4-PlantUML se o repo já usa | — |
-| **Whiteboard/apresentação** | Excalidraw (exporta PNG/SVG) | Mermaid renderizado | — |
+| **Excalidraw** | Excalidraw connector (MCP), if present in the session | `scripts/diagram_gen.py` → `.excalidraw` | Hand-written JSON following §1 |
+| **FigJam** | Figma connector (`generate_diagram`) with Mermaid | Mermaid pasted into a Mermaid plugin/import in FigJam | Excalidraw → export SVG/PNG → paste into FigJam |
+| **README / PR / ADR / Notion / Confluence** | Mermaid in a code block | PlantUML / C4-PlantUML if the repo already uses it | — |
+| **Whiteboard / slides** | Excalidraw (exports PNG/SVG) | Rendered Mermaid | — |
 
-Sempre gere também o `.mmd` (Mermaid): é texto, versionável e serve de fallback em qualquer ferramenta.
+Always produce the `.mmd` (Mermaid) too: it's text, versionable, and a fallback for any tool.
 
 ---
 
 ## 1. Excalidraw
 
-### Via conector (MCP)
-Se houver ferramentas do conector Excalidraw na sessão (nomes como `read_me`, `create_view`, `export_to_excalidraw`, checkpoints), **leia primeiro o `read_me` do conector** e use-o para criar/exportar a cena. Aplique as mesmas convenções de `notation.md` (cores, setas, títulos, legenda).
+### Through the connector (MCP)
+If the session has Excalidraw connector tools (names like `read_me`, `create_view`, `export_to_excalidraw`, checkpoints), **read the connector's `read_me` first** and use it to create/export the scene. Apply the same conventions from `notation.md` (colors, arrows, titles, legend).
 
-### Via gerador (sem conector)
+### Through the generator (no connector)
 ```bash
-python3 scripts/diagram_gen.py spec.json -o nome     # gera nome.excalidraw + nome.mmd
-python3 scripts/diagram_gen.py --validate nome.excalidraw
+python3 scripts/diagram_gen.py spec.json -o name     # writes name.excalidraw + name.mmd
+python3 scripts/diagram_gen.py spec.json -o name --lang pt-BR
+python3 scripts/diagram_gen.py --validate name.excalidraw
 ```
-O usuário abre em **excalidraw.com → menu → Open** (ou arrasta o arquivo para a tela), ou no VS Code com a extensão Excalidraw, ou no Obsidian (plugin Excalidraw).
+The user opens it at **excalidraw.com → menu → Open** (or drags the file onto the canvas), in VS Code with the Excalidraw extension, or in Obsidian (Excalidraw plugin).
 
-### Formato do arquivo (se precisar escrever/ajustar à mão)
+### File format (if you need to write or tweak it by hand)
 ```json
 {
   "type": "excalidraw",
@@ -36,36 +37,37 @@ O usuário abre em **excalidraw.com → menu → Open** (ou arrasta o arquivo pa
   "files": {}
 }
 ```
-Campos de todo elemento: `id` (único), `type` (`rectangle`, `ellipse`, `diamond`, `arrow`, `line`, `text`, `frame`), `x`, `y`, `width`, `height`, `angle`, `strokeColor`, `backgroundColor`, `fillStyle`, `strokeWidth`, `strokeStyle` (`solid`/`dashed`/`dotted`), `roughness` (0 = limpo, 1 = mão-livre), `opacity`, `groupIds`, `frameId`, `roundness` (`{"type":3}` para retângulo arredondado ou `null`), `seed`, `version`, `versionNonce`, `isDeleted`, `boundElements` (lista ou `null`), `updated`, `link`, `locked`.
+Fields on every element: `id` (unique), `type` (`rectangle`, `ellipse`, `diamond`, `arrow`, `line`, `text`, `frame`), `x`, `y`, `width`, `height`, `angle`, `strokeColor`, `backgroundColor`, `fillStyle`, `strokeWidth`, `strokeStyle` (`solid`/`dashed`/`dotted`), `roughness` (0 = clean, 1 = hand-drawn), `opacity`, `groupIds`, `frameId`, `roundness` (`{"type":3}` for a rounded rectangle, or `null`), `seed`, `version`, `versionNonce`, `isDeleted`, `boundElements` (list or `null`), `updated`, `link`, `locked`.
 
-### Armadilhas conhecidas
-1. **Texto dentro de forma exige dois elementos**: a forma com `boundElements: [{"id": "<textId>", "type": "text"}]` **e** o `text` com `containerId: "<shapeId>"`. Uma propriedade `label` não funciona no JSON bruto.
-2. **Setas presas às caixas** (seguem quando você move a caixa): a seta tem `startBinding`/`endBinding` `{"elementId", "focus": 0, "gap": 6}` **e** as duas caixas listam a seta em `boundElements` (`{"id": "<arrowId>", "type": "arrow"}`).
-3. Seta: `x`,`y` = ponto inicial; `points` relativos começando em `[0,0]`; `endArrowhead: "arrow"` (ou `"triangle"`, `"bar"`, `"dot"`, `null`).
-4. Rótulo de seta = `text` com `containerId` = id da seta (e a seta lista o texto em `boundElements`).
-5. Texto: `text` e `originalText` iguais, `fontFamily` 5 (Excalifont, mão-livre padrão atual), 1 (Virgil, legado), 2 (Helvetica) ou 3 (código), `lineHeight: 1.25`, `textAlign`, `verticalAlign`.
-6. IDs duplicados ou referências quebradas fazem elementos sumirem silenciosamente → sempre rode `--validate`.
-7. Ordem do array = ordem de pintura: boundaries primeiro, depois nós, depois setas, legenda.
+### Known pitfalls
+1. **Text inside a shape takes two elements**: the shape with `boundElements: [{"id": "<textId>", "type": "text"}]` **and** the `text` with `containerId: "<shapeId>"`. A `label` property doesn't work in raw JSON.
+2. **Arrows bound to boxes** (they follow when you move the box): the arrow has `startBinding`/`endBinding` `{"elementId", "focus": 0, "gap": 6}` **and** both boxes list the arrow in `boundElements` (`{"id": "<arrowId>", "type": "arrow"}`).
+3. Arrow: `x`,`y` = start point; `points` are relative and start at `[0,0]`; `endArrowhead: "arrow"` (or `"triangle"`, `"bar"`, `"dot"`, `null`).
+4. Architecture arrow labels are `text` elements with `containerId` = the arrow id (and the arrow lists the text in `boundElements`). Excalidraw centers them on the line, so a label wider than a short arrow hides it. Sequence messages therefore use free text above the line, grouped with the arrow (`groupIds`) so they move together.
+5. Text: `text` and `originalText` identical, `fontFamily` 5 (Excalifont, current hand-drawn default), 1 (Virgil, legacy), 2 (Helvetica) or 3 (code), `lineHeight: 1.25`, `textAlign`, `verticalAlign`.
+6. Duplicate ids or broken references make elements silently disappear → always run `--validate`.
+7. Array order = paint order: boundaries first (outer before inner), then nodes, arrows, legend.
+8. There's no cylinder shape: draw a rectangle plus an ellipse lid over its top edge and give both the same `groupIds`.
 
-### Exportar para PNG/SVG
-No Excalidraw: menu → Export image (PNG/SVG, com opção de embutir a cena no PNG para reabrir depois).
+### Exporting to PNG/SVG
+In Excalidraw: menu → Export image (PNG/SVG, optionally embedding the scene in the PNG so it can be reopened later).
 
 ---
 
 ## 2. FigJam (Figma)
 
-FigJam **não tem formato de arquivo aberto para importar**; não invente um. Caminhos:
+FigJam **has no open file format to import**; don't invent one. Options:
 
-### Via conector Figma (`generate_diagram`)
-- A ferramenta recebe **Mermaid** e cria um diagrama editável no FigJam.
-- Tipos suportados: `flowchart`, `sequenceDiagram`, `stateDiagram`/`stateDiagram-v2`, `gantt`, `erDiagram`. Outros (mindmap, pie, class, C4, journey...) **não** são suportados → converta C4 para `flowchart` com `subgraph` ou explique a limitação.
-- **Sem emojis** no código Mermaid (a ferramenta rejeita).
-- Estilização pode ser removida no pré-processamento; não dependa de `classDef` para significado — mantenha tipo/tecnologia no texto.
-- Cada chamada sem `fileKey` cria um **novo arquivo** nos drafts do usuário; para iterar, reutilize o `fileKey` do arquivo existente.
-- Se o conector tiver um guia/skill próprio de `generate_diagram`, siga-o antes de chamar.
+### Through the Figma connector (`generate_diagram`)
+- The tool takes **Mermaid** and creates an editable diagram in FigJam.
+- Supported types: `flowchart`, `sequenceDiagram`, `stateDiagram`/`stateDiagram-v2`, `gantt`, `erDiagram`. Others (mindmap, pie, class, C4, journey…) are **not** supported → convert C4 to a `flowchart` with `subgraph`, or explain the limitation.
+- **No emojis** in the Mermaid code (the tool rejects them).
+- Styling may be stripped during preprocessing; don't rely on `classDef` for meaning. Keep type and technology in the text.
+- Each call without a `fileKey` creates a **new file** in the user's drafts; to iterate, reuse the existing file's `fileKey`.
+- If the connector ships its own guide/skill for `generate_diagram`, follow it before calling.
 
-### Sem conector
-Entregue o `.mmd` e diga ao usuário para colar num plugin de Mermaid no FigJam, ou exportar SVG de mermaid.live e colar no board.
+### Without the connector
+Deliver the `.mmd` and tell the user to paste it into a Mermaid plugin in FigJam, or to export an SVG from mermaid.live and paste it onto the board.
 
 ---
 
@@ -74,74 +76,73 @@ Entregue o `.mmd` e diga ao usuário para colar num plugin de Mermaid no FigJam,
 ### Flowchart (architecture / container)
 ```mermaid
 ---
-title: "Container diagram: Sistema de Pedidos"
+title: "Container diagram: Order System"
 ---
 flowchart LR
-    user(["<b>Cliente</b><br/>[Person]"])
-    subgraph sys["Sistema de Pedidos"]
+    user(["<b>Customer</b><br/>[Person]"])
+    subgraph sys["Order System"]
         api["<b>Order API</b><br/>[Java / Spring]"]
         db[("<b>Orders DB</b><br/>[PostgreSQL]")]
         q[/"<b>order-events</b><br/>[Kafka]"/]
     end
     pay["<b>Stripe</b><br/>[External]"]
     user -->|"POST /orders [HTTPS]"| api
-    api -->|"Grava [SQL]"| db
-    api -.->|"Publica OrderCreated"| q
-    api -->|"Cobra [HTTPS]"| pay
+    api -->|"Stores order [SQL]"| db
+    api -.->|"Publishes OrderCreated"| q
+    api -->|"Charges [HTTPS]"| pay
 ```
-- `-->` síncrono, `-.->` assíncrono, `==>` fluxo de dados.
-- Formas: `[ ]` retângulo, `([ ])` estádio (pessoa), `[( )]` cilindro (banco), `[/ /]` paralelogramo (fila), `{ }` losango (decisão).
-- `subgraph id["Label"] ... end` para boundaries.
-- Use aspas no label se houver caracteres especiais (`/`, `(`, `:`).
-- **Título no frontmatter entre aspas** se tiver `:` (`title: "Container diagram: X"`), senão o YAML quebra.
+- `-->` sync, `-.->` async, `==>` data flow.
+- Shapes: `[ ]` rectangle, `([ ])` stadium (person), `[( )]` cylinder (database), `[/ /]` parallelogram (queue), `{ }` diamond (decision).
+- `subgraph id["Label"] ... end` for boundaries; subgraphs can be nested.
+- Quote labels that contain special characters (`/`, `(`, `:`).
+- **Quote the frontmatter title** if it contains `:` (`title: "Container diagram: X"`), or the YAML breaks.
 
 ### Sequence
 ```mermaid
 sequenceDiagram
     autonumber
-    actor U as Usuário
+    actor U as User
     participant A as API
     participant D as DB
-    U->>A: POST /orders
-    activate A
-    A->>D: INSERT order
-    D-->>A: ok
-    alt pagamento recusado
+    U->>+A: POST /orders
+    A->>+D: INSERT order
+    D-->>-A: ok
+    alt payment declined
         A-->>U: 402
-    else aprovado
+    else approved
         A-->>U: 201 Created
     end
     deactivate A
 ```
-Setas: `->>` sync, `-->>` retorno, `-)` async, `-x` falha/perdida.
+Arrows: `->>` sync, `-->>` return, `-)` async, `-x` failed/lost. `+`/`-` after the arrow open and close an activation; every `+` needs a matching `-` (or `deactivate`), or the render fails.
 
-### C4 nativo (experimental no Mermaid; compatível com C4-PlantUML)
+### Native C4 (experimental in Mermaid; compatible with C4-PlantUML)
 ```mermaid
 C4Container
-    title Container diagram: Sistema de Pedidos
-    Person(customer, "Cliente", "Compra online")
-    System_Boundary(s, "Sistema de Pedidos") {
-        Container(api, "Order API", "Java/Spring", "Cria pedidos")
-        ContainerDb(db, "Orders DB", "PostgreSQL", "Pedidos")
-        ContainerQueue(q, "order-events", "Kafka", "Eventos de pedido")
+    title Container diagram: Order System
+    Person(customer, "Customer", "Buys online")
+    System_Boundary(s, "Order System") {
+        Container(api, "Order API", "Java/Spring", "Creates orders")
+        ContainerDb(db, "Orders DB", "PostgreSQL", "Orders")
+        ContainerQueue(q, "order-events", "Kafka", "Order events")
     }
-    System_Ext(psp, "Stripe", "Pagamentos")
-    Rel(customer, api, "Faz pedido", "HTTPS/JSON")
-    Rel(api, db, "Lê/escreve", "SQL")
-    Rel(api, q, "Publica OrderCreated", "Kafka")
-    Rel(api, psp, "Cobra", "HTTPS")
+    System_Ext(psp, "Stripe", "Payments")
+    Rel(customer, api, "Places order", "HTTPS/JSON")
+    Rel(api, db, "Reads/writes", "SQL")
+    Rel(api, q, "Publishes OrderCreated", "Kafka")
+    Rel(api, psp, "Charges", "HTTPS")
 ```
-Diagramas: `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment`. Como é experimental e o layout é limitado, prefira `flowchart` quando a aparência importar; use C4 nativo quando o time já usa C4-PlantUML/Structurizr.
+Diagrams: `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment`. It's experimental and its layout is limited, so prefer `flowchart` when looks matter; use native C4 when the team already uses C4-PlantUML/Structurizr.
 
 ### Architecture (beta)
-`architecture-beta` com `group`, `service`, ícones (`cloud`, `database`, `disk`, `server`, `internet`) e ligações por lado (`api:R --> L:db`). Bom para diagramas pequenos de infraestrutura com ícones; ainda é beta.
+`architecture-beta` with `group`, `service`, icons (`cloud`, `database`, `disk`, `server`, `internet`) and side-specific links (`api:R --> L:db`). Good for small infrastructure diagrams with icons; still beta.
 
-### Outros: `stateDiagram-v2`, `erDiagram`, `flowchart TD` — exemplos em `diagram-catalog.md`.
+### Others: `stateDiagram-v2`, `erDiagram`, `flowchart TD`. Examples in `diagram-catalog.md`.
 
 ---
 
-## 4. Outros formatos (se o usuário pedir)
-- **PlantUML + C4-PlantUML**: `!include` de `C4_Container.puml`; macros `Person`, `System`, `Container`, `ContainerDb`, `ContainerQueue`, `System_Boundary`, `Rel`, `SHOW_LEGEND()`.
-- **Structurizr DSL**: modelo único → várias views (C4 "model-first").
-- **draw.io / diagrams.net** (`.drawio`): tem bibliotecas oficiais AWS/Azure/GCP; útil quando a empresa exige ícones oficiais.
-- **diagrams (Python, mingrammer)**: gera PNG com ícones de nuvem a partir de código.
+## 4. Other formats (if the user asks)
+- **PlantUML + C4-PlantUML**: `!include` `C4_Container.puml`; macros `Person`, `System`, `Container`, `ContainerDb`, `ContainerQueue`, `System_Boundary`, `Rel`, `SHOW_LEGEND()`.
+- **Structurizr DSL**: one model → many views ("model-first" C4).
+- **draw.io / diagrams.net** (`.drawio`): official AWS/Azure/GCP libraries; useful when the company requires official icons.
+- **diagrams (Python, mingrammer)**: renders PNGs with cloud icons from code.

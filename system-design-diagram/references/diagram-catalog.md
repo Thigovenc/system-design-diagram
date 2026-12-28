@@ -1,61 +1,69 @@
-# Catálogo: qual diagrama desenhar e o que colocar nele
+# Catalog: which diagram to draw and what goes in it
 
-Escolha pela **pergunta** que o diagrama precisa responder. Se o usuário fizer várias perguntas, gere um diagrama por pergunta.
+Choose by the **question** the diagram has to answer. If the user asks several questions, make one diagram per question.
 
-| Pergunta do usuário | Diagrama | Formato preferido |
+| The user asks… | Diagram | Preferred format |
 |---|---|---|
-| "O que é o sistema e com quem ele fala?" | System Context (C4 L1) | Excalidraw / Mermaid flowchart ou C4Context |
-| "Quais serviços, bancos e filas existem e como se conectam?" | Container (C4 L2) / high-level design | Excalidraw / Mermaid flowchart |
-| "Como esse serviço é organizado por dentro?" | Component (C4 L3) | Excalidraw / Mermaid flowchart |
-| "O que acontece quando o usuário faz X?" | Sequence ou Dynamic | Mermaid sequenceDiagram / Excalidraw sequence |
-| "Onde isso roda?" (regiões, AZs, cluster) | Deployment | Excalidraw com boundaries aninhados |
-| "Por onde os dados passam / onde ficam?" | Data-flow (DFD) | Excalidraw com setas `data` e trust boundaries |
-| "Quais estados um pedido passa?" | State | Mermaid stateDiagram-v2 |
-| "Como as tabelas se relacionam?" | ERD | Mermaid erDiagram |
-| "Qual a lógica de decisão / runbook?" | Flowchart | Mermaid flowchart TD |
-| "E se cair a região/o banco?" | Resilience map | Excalidraw: réplicas, failover (setas `data`), RPO/RTO em notas |
-| "Como é o login/token?" | Identity flow (sequence) | Mermaid sequenceDiagram |
+| "What is the system and what does it talk to?" | System Context (C4 L1) | Excalidraw / Mermaid flowchart or C4Context |
+| "Which services, databases and queues exist, and how do they connect?" | Container (C4 L2) / high-level design | Excalidraw / Mermaid flowchart |
+| "How is this service organized inside?" | Component (C4 L3) | Excalidraw / Mermaid flowchart |
+| "What happens when the user does X?" | Sequence or Dynamic | Excalidraw sequence / Mermaid sequenceDiagram |
+| "Where does this run?" (regions, AZs, cluster) | Deployment | Excalidraw with nested boundaries |
+| "Where does the data go / where is it stored?" | Data flow (DFD) | Excalidraw with `data` arrows and trust boundaries |
+| "Which states does an order go through?" | State | Mermaid stateDiagram-v2 |
+| "How do the tables relate?" | ERD | Mermaid erDiagram |
+| "What's the decision logic / runbook?" | Flowchart | Mermaid flowchart TD |
+| "What if the region / the database goes down?" | Resilience map | Excalidraw: replicas, failover (`data` arrows), RPO/RTO in notes |
+| "How does login / the token work?" | Identity flow (sequence) | Excalidraw sequence / Mermaid sequenceDiagram |
 
 ---
 
 ## System Context (C4 L1)
-- Centro: **o sistema** como uma única caixa (`kind: system`).
-- Em volta: pessoas (`person`) e sistemas externos (`external`).
-- Setas: o que cada um faz com o sistema, em linguagem de negócio ("Faz pedidos", "Envia notificação por e-mail").
-- Sem tecnologia interna, sem bancos.
+- Center: **the system** as a single box (`kind: system`).
+- Around it: people (`person`) and external systems (`external`).
+- Arrows: what each one does with the system, in business language ("Places orders", "Sends email notifications").
+- No internal technology, no databases.
 
-## Container (C4 L2) / High-level design de entrevista
-Elementos esperados, da esquerda para a direita:
-1. Atores e clientes (web, mobile, parceiros).
-2. Borda: DNS/CDN, load balancer, API gateway (auth, rate limit).
-3. Serviços (um por responsabilidade), workers/consumers.
-4. Assíncrono: filas/tópicos.
-5. Dados: bancos (indique primário/réplica se relevante), cache, object storage, search.
-6. Externos: pagamento, e-mail, identidade.
-Boundary do sistema (ou da VPC) ao redor do que é seu.
-Setas com verbo + protocolo; numere o fluxo principal.
+## Container (C4 L2) / interview high-level design
+Expected elements, left to right:
+1. Actors and clients (web, mobile, partners).
+2. Edge: DNS/CDN, load balancer, API gateway (auth, rate limiting).
+3. Services (one per responsibility), workers/consumers.
+4. Async: queues/topics.
+5. Data: databases (mark primary/replica when relevant), cache, object storage, search.
+6. External: payments, email, identity.
+
+Put the system (or VPC) boundary around what you own. Label arrows with verb + protocol; number the main flow.
 
 ## Component (C4 L3)
-- Boundary = o container sendo detalhado.
-- Componentes: controllers/handlers, services/use cases, repositories/gateways, adapters, clientes de mensageria.
-- Ao redor (fora do boundary): os containers vizinhos com que esses componentes falam.
+- Boundary = the container being zoomed into.
+- Components: controllers/handlers, services/use cases, repositories/gateways, adapters, messaging clients.
+- Around it (outside the boundary): the neighboring containers those components talk to.
 
 ## Sequence / Dynamic
-- Participantes na ordem em que entram no fluxo (esquerda → direita).
-- Mensagens com nome da operação e dados relevantes (`POST /orders {items}`, `SELECT ... FOR UPDATE`).
-- Marque idempotência, transações e retries com notas.
-- Faça o happy path; depois, se pedido, o fluxo de erro com `alt`/`opt`/`loop`.
+- Participants in the order they join the flow (left → right).
+- Messages carry the operation name and the data that matters (`POST /orders {items}`, `SELECT ... FOR UPDATE`).
+- Mark idempotency, transactions and retries with notes.
+- Draw the happy path; then, if asked, the error path with `alt` / `opt` / `loop` fragments.
+
+```json
+{"fragment": "alt", "label": "payment approved",
+ "messages": [{"from": "orders", "to": "gw", "label": "201 Created", "style": "return"}],
+ "else": [{"label": "declined",
+           "messages": [{"from": "orders", "to": "gw", "label": "402", "style": "return"}]}]}
+```
 
 ## Deployment
-- Boundaries aninhados: Cloud > Region > VPC > AZ > Subnet (ou Cluster > Namespace > Pod).
-- Instâncias de containers dentro dos nós; indique réplicas (`x3`), autoscaling, managed services fora da subnet quando acessados por endpoint.
-- Seja preciso: não coloque PaaS dentro de subnet se não estiver lá.
+- Nested boundaries: Cloud > Region > VPC > AZ > Subnet (or Cluster > Namespace > Pod), with `"parent"` in the spec.
+- Container instances inside the nodes; show replicas (`x3`), autoscaling, and managed services outside the subnet when they're reached through an endpoint.
+- Be accurate: don't put a PaaS service inside a subnet it isn't in.
+- Full example: `examples/deployment-multi-az.json` in the repository.
 
-## Data-flow (DFD) / segurança
-- Fontes externas → processos → armazenamentos → sinks.
-- Classificação dos dados nos rótulos (PII, PCI).
-- Trust boundaries tracejados (internet ↔ DMZ ↔ rede interna) para STRIDE.
-- Indique batch vs streaming.
+## Data flow (DFD) / security
+- External sources → processes → stores → sinks.
+- Data classification in the labels (PII, PCI).
+- Dashed trust boundaries (internet ↔ DMZ ↔ internal network) for STRIDE.
+- Mark batch vs streaming.
 
 ## State
 ```mermaid
@@ -83,43 +91,43 @@ erDiagram
     }
 ```
 
-## Flowchart (decisão / runbook)
+## Flowchart (decision / runbook)
 ```mermaid
 flowchart TD
-    A[Alerta: p99 > 500ms] --> B{Erro 5xx subiu?}
-    B -- Sim --> C[Checar deploy recente]
-    B -- Não --> D{CPU do DB > 80%?}
-    D -- Sim --> E[Ver slow queries / escalar réplica]
-    D -- Não --> F[Checar dependência externa]
+    A[Alert: p99 > 500ms] --> B{5xx errors up?}
+    B -- Yes --> C[Check recent deploy]
+    B -- No --> D{DB CPU > 80%?}
+    D -- Yes --> E[Check slow queries / scale replica]
+    D -- No --> F[Check external dependency]
 ```
 
 ---
 
-## Padrões de system design e como desenhá-los
+## System design patterns and how to draw them
 
-Use estes "blocos" prontos ao montar um high-level design. Cada um tem um jeito canônico de aparecer no desenho.
+Use these ready-made "blocks" when building a high-level design. Each one has a canonical way of showing up in the drawing.
 
-| Padrão | Como desenhar |
+| Pattern | How to draw it |
 |---|---|
-| **Cache-aside** | Service → Cache (`Lê`), Service → DB (`Lê em cache miss`), Service → Cache (`Popula`). Nota com TTL/invalidação |
-| **Read replicas** | Service → DB primário (`Escreve`), Service → DB réplica (`Lê`), primário → réplica com seta `data` (`Replicação assíncrona`) |
-| **Sharding / particionamento** | Router/service → N caixas `DB shard 0..N` empilhadas; nota com a shard key |
-| **CDN + object storage** | Client → CDN (`GET /assets`), CDN → Storage (`Origin fetch em miss`) |
-| **Load balancer + autoscaling** | LB → caixa de service com rótulo `x N (autoscaling)` ou 2–3 caixas iguais num boundary "Auto Scaling group" |
-| **Rate limiting** | No gateway: descrição `Rate limit: token bucket`, com Cache (Redis) ligado ao gateway |
-| **Fila para desacoplar / nivelar carga** | Service → Queue (`async`), Queue → Worker(s) (`async`, "competing consumers") |
-| **Pub/sub / fan-out** | Producer → Topic → vários consumers (cada um com seu próprio rótulo) |
-| **Transactional outbox** | Service → DB (`Grava entidade + outbox na mesma transação`), Relay/CDC → DB (`Lê outbox`), Relay → Topic (`Publica`) |
-| **CQRS** | Write model (service + DB de escrita) → Topic → Projector → Read DB; Query service lê do Read DB |
-| **Saga (orquestrada)** | Orchestrator no centro → passos em cada serviço; setas de compensação em `return` com rótulo `Compensa: ...` |
-| **DLQ / retry** | Consumer → DLQ (`async`, "Após 3 tentativas"); nota com backoff exponencial |
-| **Idempotência** | Rótulo `Idempotency-Key` na seta de entrada; tabela/cache de chaves ligada ao service |
-| **Fan-out on write (feed)** | Post service → Topic → Fanout worker → Cache de timelines por usuário |
+| **Cache-aside** | Service → Cache (`Reads`), Service → DB (`Reads on cache miss`), Service → Cache (`Populates`). A note with TTL/invalidation |
+| **Read replicas** | Service → primary DB (`Writes`), Service → replica DB (`Reads`), primary → replica with a `data` arrow (`Async replication`) |
+| **Sharding / partitioning** | Router/service → N stacked `DB shard 0..N` boxes; a note with the shard key |
+| **CDN + object storage** | Client → CDN (`GET /assets`), CDN → Storage (`Origin fetch on miss`) |
+| **Load balancer + autoscaling** | LB → a service box labeled `x N (autoscaling)`, or 2–3 identical boxes in an "Auto Scaling group" boundary |
+| **Rate limiting** | On the gateway: description `Rate limit: token bucket`, with a Cache (Redis) connected to the gateway |
+| **Queue to decouple / level load** | Service → Queue (`async`), Queue → Worker(s) (`async`, "competing consumers") |
+| **Pub/sub / fan-out** | Producer → Topic → several consumers (each with its own label) |
+| **Transactional outbox** | Service → DB (`Writes entity + outbox in one transaction`), Relay/CDC → DB (`Reads outbox`), Relay → Topic (`Publishes`) |
+| **CQRS** | Write model (service + write DB) → Topic → Projector → Read DB; Query service reads from the Read DB |
+| **Saga (orchestrated)** | Orchestrator in the center → steps in each service; compensation arrows as `return`, labeled `Compensates: ...` |
+| **DLQ / retry** | Consumer → DLQ (`async`, "After 3 attempts"); a note with exponential backoff. In a sequence: a `loop` fragment |
+| **Idempotency** | `Idempotency-Key` label on the incoming arrow; a key table/cache connected to the service |
+| **Fan-out on write (feed)** | Post service → Topic → Fan-out worker → per-user timeline cache |
 | **Search index** | DB → CDC/Indexer (`data`) → Search (Elasticsearch/OpenSearch); Query service → Search |
-| **Websocket / realtime** | Client ↔ Gateway WS como duas setas (`Envia`, `Push de eventos`); Pub/Sub entre instâncias |
-| **Multi-região active-passive** | Dois boundaries de região; DNS/Global LB → região ativa; replicação `data` para passiva; nota RPO/RTO |
-| **Circuit breaker / bulkhead** | Nota sobre a seta para a dependência externa: `CB: 50% erro em 10s → open` |
+| **WebSocket / realtime** | Client ↔ WS gateway as two arrows (`Sends`, `Pushes events`); Pub/Sub between instances |
+| **Multi-region active-passive** | Two region boundaries; DNS/Global LB → active region; `data` replication to the passive one; RPO/RTO note |
+| **Circuit breaker / bulkhead** | A note on the arrow to the external dependency: `CB: 50% errors in 10s → open` |
 
-## Estimativas (back-of-the-envelope)
-Coloque em uma **nota** (`kind: note`) no canto superior direito do high-level design, ou em um quadro separado:
-`DAU 10M · 100M req/dia · ~1.2k RPS média · ~5k RPS pico · read:write 10:1 · 1 KB/registro → ~100 GB/ano`.
+## Back-of-the-envelope estimates
+Put them in a **note** (`kind: note`) in the top-right corner of the high-level design, or in a separate panel:
+`DAU 10M · 100M req/day · ~1.2k RPS avg · ~5k RPS peak · read:write 10:1 · 1 KB/record → ~100 GB/year`.

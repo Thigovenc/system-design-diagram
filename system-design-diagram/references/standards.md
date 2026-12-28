@@ -1,102 +1,102 @@
-# Padrões de mercado para diagramas de arquitetura
+# Industry standards for architecture diagrams
 
-Resumo dos padrões usados pela indústria. Use como "fonte da verdade" ao decidir *o que* desenhar e *como* rotular.
+A summary of the standards the industry uses. Treat it as the source of truth when deciding *what* to draw and *how* to label it.
 
-## 1. C4 model (Simon Brown) — o padrão mais adotado para arquitetura de software
+## 1. C4 model (Simon Brown): the most widely adopted standard for software architecture
 
-C4 = Context, Containers, Components, Code. É **independente de notação**: não exige formas ou cores específicas, mas exige que tudo seja explícito.
+C4 = Context, Containers, Components, Code. It is **notation-independent**: it doesn't require specific shapes or colors, but it does require everything to be explicit.
 
-### Níveis (zoom progressivo)
-| Nível | Diagrama | Pergunta que responde | Elementos típicos | Público |
+### Levels (progressive zoom)
+| Level | Diagram | Question it answers | Typical elements | Audience |
 |---|---|---|---|---|
-| 1 | **System Context** | O que é o sistema, quem usa e com quem ele conversa? | Pessoas, o sistema (caixa preta), sistemas externos | Todos, inclusive não técnicos |
-| 2 | **Container** | Quais apps/serviços/bancos compõem o sistema e como se comunicam? | Web app, API, worker, banco, fila, cache (cada um com tecnologia) | Devs, arquitetos, ops |
-| 3 | **Component** | Como um container é organizado por dentro? | Controllers, services, repositories, adapters | Devs do container |
-| 4 | **Code** | Classes/tabelas | UML de classes, ERD | Raramente desenhado à mão; gere da IDE |
+| 1 | **System Context** | What is the system, who uses it and what does it talk to? | People, the system (black box), external systems | Everyone, including non-technical people |
+| 2 | **Container** | Which apps, services and databases make up the system, and how do they communicate? | Web app, API, worker, database, queue, cache (each with its technology) | Developers, architects, ops |
+| 3 | **Component** | How is one container organized inside? | Controllers, services, repositories, adapters | The container's developers |
+| 4 | **Code** | Classes / tables | UML class diagrams, ERD | Rarely drawn by hand; generate it from the IDE |
 
-"Container" no C4 = algo que roda/armazena dados separadamente (app, serviço, banco, bucket, fila), **não** container Docker.
+In C4, a "container" is anything that runs or stores data separately (app, service, database, bucket, queue). It is **not** a Docker container.
 
-### Diagramas suplementares
-- **System Landscape**: vários sistemas da empresa e como se relacionam (visão enterprise).
-- **Dynamic**: um cenário específico com passos numerados (equivalente a sequência/colaboração).
-- **Deployment**: como containers são mapeados em infraestrutura (nós, regiões, clusters, AZs).
+### Supplementary diagrams
+- **System Landscape**: many systems in the company and how they relate (enterprise view).
+- **Dynamic**: one specific scenario with numbered steps (similar to a sequence/collaboration diagram).
+- **Deployment**: how containers map onto infrastructure (nodes, regions, clusters, AZs).
 
-### Regras de notação do C4 (obrigatórias nesta skill)
-- **Título** em todo diagrama dizendo **tipo + escopo**. Ex.: "Container diagram: Sistema de Pedidos".
-- **Legenda/key** em todo diagrama, explicando formas, cores, bordas, estilos de linha e pontas de seta — mesmo que pareça óbvio.
-- **Cada elemento** tem: nome, **tipo explícito** (Person, Software System, Container, Component), **tecnologia** (para containers e componentes) e uma **descrição curta** de responsabilidade.
-- **Cada linha é unidirecional** e **rotulada** com a intenção, coerente com a direção. Evite rótulos genéricos como "Usa".
-- Relações entre containers (comunicação entre processos) devem dizer **tecnologia/protocolo** (HTTPS/JSON, gRPC, AMQP, SQL/TCP).
-- Cores são livres, mas **consistentes** dentro e entre diagramas; considere impressão P&B e daltonismo.
-- Acrônimos devem ser entendidos por todo o público ou explicados na legenda.
-- Teste: o diagrama **se sustenta sozinho**, sem narrativa?
+### C4 notation rules (mandatory in this skill)
+- A **title** on every diagram stating **type + scope**. Example: "Container diagram: Order System".
+- A **legend/key** on every diagram explaining shapes, colors, borders, line styles and arrowheads, even when it looks obvious.
+- **Every element** has a name, an **explicit type** (Person, Software System, Container, Component), a **technology** (for containers and components) and a **short description** of its responsibility.
+- **Every line is one-way** and **labeled** with its intent, consistent with its direction. Avoid generic labels like "Uses".
+- Relationships between containers (inter-process communication) state the **technology/protocol** (HTTPS/JSON, gRPC, AMQP, SQL/TCP).
+- Colors are free, but **consistent** within and across diagrams; think about black-and-white printing and color blindness.
+- Acronyms must be understood by the whole audience or explained in the legend.
+- Test: does the diagram **stand on its own**, without narration?
 
-### Checklist oficial de revisão do C4 (resumido)
-**Geral**: tem título? dá pra entender o tipo e o escopo? tem legenda?
-**Elementos**: todos têm nome? o tipo/nível de abstração de cada um está claro? dá pra entender o que cada um faz? a tecnologia está clara (quando aplicável)? acrônimos, cores, formas, ícones, estilos de borda e tamanhos estão explicados?
-**Relações**: toda seta tem rótulo descrevendo a intenção? o rótulo bate com a direção? a tecnologia/protocolo está clara? acrônimos, cores, pontas de seta e estilos de linha estão explicados?
+### Official C4 review checklist (summarized)
+**General**: Is there a title? Can you tell the type and scope? Is there a legend?
+**Elements**: Does each one have a name? Is each one's type/level of abstraction clear? Can you tell what each one does? Is the technology clear (where relevant)? Are acronyms, colors, shapes, icons, border styles and sizes explained?
+**Relationships**: Does every arrow have a label describing its intent? Does the label match the direction? Is the technology/protocol clear? Are acronyms, colors, arrowheads and line styles explained?
 
-Fontes: c4model.com (notation, checklist), InfoQ "The C4 model for visualising software architecture".
+Sources: c4model.com (notation, checklist); InfoQ, "The C4 model for visualising software architecture".
 
-## 2. Catálogo de diagramas do Azure Well-Architected Framework
+## 2. Azure Well-Architected Framework diagram catalog
 
-A Microsoft lista os tipos de diagrama que um arquiteto usa e para quem. Use para escolher o diagrama certo:
+Microsoft lists the diagram types an architect uses and who they're for. Use it to pick the right diagram:
 
-| Tipo | Mostra | Público |
+| Type | Shows | Audience |
 |---|---|---|
-| Context | Workload como caixa preta + personas, sistemas externos, limites de escopo | Stakeholders |
-| High-level / container | Componentes principais, relações, fluxo de dados, hosting | Executivos, stakeholders |
-| Block / funcional | Capacidades em blocos agnósticos de tecnologia ("fila de pedidos") | Modelagem de domínio inicial |
-| Component | Tecnologias concretas e pontos de integração ("bill of materials") | Devs |
-| Deployment | Componentes mapeados em infra/ambientes | DevOps |
-| Data-flow (DFD) | Como dados entram, transformam, são armazenados e saem; batch vs streaming. Variante STRIDE adiciona trust boundaries | Dados, segurança |
-| Sequence | Ordem temporal de interações de um caso de uso, sync vs async | Design de API |
-| User-flow / journey | Passos de uma persona através de interfaces e serviços | Produto, UX |
-| ERD | Entidades, atributos, chaves, cardinalidades | Devs |
-| Network | Segmentação, ingress/egress, tráfego leste-oeste e norte-sul | Segurança, incidentes |
-| State | Estados de uma entidade/workflow e eventos de transição | Devs |
-| Flowchart / activity | Lógica de decisão, ramificações | Runbooks, automação |
-| Availability & resilience map | Redundância, failover, RPO/RTO | DR, SLO reviews |
-| Data residency map | Onde dados ficam, replicação, retenção | Compliance |
-| Identity & access flow | Authn/authz, emissão de token, mudanças de trust boundary | Segurança |
+| Context | The workload as a black box + personas, external systems, scope boundaries | Stakeholders |
+| High-level / container | Main components, relationships, data flow, hosting | Executives, stakeholders |
+| Block / functional | Capabilities as technology-agnostic blocks ("order queue") | Early domain modeling |
+| Component | Concrete technologies and integration points ("bill of materials") | Developers |
+| Deployment | Components mapped onto infrastructure/environments | DevOps |
+| Data flow (DFD) | How data enters, is transformed, stored and leaves; batch vs streaming. The STRIDE variant adds trust boundaries | Data, security |
+| Sequence | Time-ordered interactions for one use case, sync vs async | API design |
+| User flow / journey | A persona's steps across interfaces and services | Product, UX |
+| ERD | Entities, attributes, keys, cardinalities | Developers |
+| Network | Segmentation, ingress/egress, east-west and north-south traffic | Security, incident response |
+| State | States of an entity/workflow and the events that move between them | Developers |
+| Flowchart / activity | Decision logic, branches | Runbooks, automation |
+| Availability & resilience map | Redundancy, failover, RPO/RTO | DR, SLO reviews |
+| Data residency map | Where data lives, replication, retention | Compliance |
+| Identity & access flow | Authn/authz, token issuance, trust boundary changes | Security |
 
-### Boas práticas do Azure WAF (adotadas aqui)
-- Use notações padrão e símbolos reconhecidos.
-- **Toda linha tem seta**. Comunicação bidirecional = dois fluxos ou uma seta com nota de request/response. **Evite setas de duas pontas**: aponte do iniciador (cliente) para a dependência (servidor).
-- Rotule tudo: ícones, grupos e relações.
-- Consistência de cores, caixa (maiúsc./minúsc.), ícones, tamanhos, espessuras, pontas e bordas em todo o conjunto.
-- **Seja preciso**: não simplifique a ponto de enganar (ex.: não desenhe um PaaS dentro de uma subnet se ele é acessado via private endpoint).
-- Metadados: título, descrição, data de atualização, autor, versão.
-- Use ícones e nomes oficiais; não recolora/deforme logos; não use logo de fornecedor para conceito genérico.
-- Legenda explicando semântica de bordas e linhas (ex.: sólido = síncrono, tracejado = assíncrono).
-- Acessibilidade: contraste suficiente, **não dependa só de cor** (combine com padrão de linha/borda/texto).
-- **Camadas, não sobrecarga**: contexto → container → componente/sequência para casos críticos.
-- Versione o fonte do diagrama junto com o código.
-- Conjunto mínimo e com propósito: não crie todos os tipos.
+### Azure WAF best practices (adopted here)
+- Use standard notations and recognized symbols.
+- **Every line has an arrowhead.** Two-way communication = two flows, or one arrow annotated with request/response. **Avoid double-headed arrows**: point from the initiator (client) to the dependency (server).
+- Label everything: icons, groups and relationships.
+- Keep colors, capitalization, icons, sizes, line weights, arrowheads and borders consistent across the whole set.
+- **Be accurate**: don't simplify to the point of misleading (e.g. don't draw a PaaS service inside a subnet when it's reached through a private endpoint).
+- Metadata: title, description, last-updated date, author, version.
+- Use official icons and names; don't recolor or distort logos; don't use a vendor logo for a generic concept.
+- A legend explaining border and line semantics (e.g. solid = sync, dashed = async).
+- Accessibility: enough contrast, and **never rely on color alone** (pair it with line/border patterns or text).
+- **Layer, don't overload**: context → container → component/sequence for critical cases.
+- Version the diagram source alongside the code.
+- A minimal, purposeful set: don't create every type.
 
-## 3. arc42 — onde cada diagrama entra numa documentação
+## 3. arc42: where each diagram goes in the documentation
 
-Template de 12 seções amplamente usado (principalmente na Europa). Mapeamento com C4:
-| Seção arc42 | Diagrama |
+A widely used 12-section template (especially in Europe). Mapping to C4:
+| arc42 section | Diagram |
 |---|---|
-| 3. Context and Scope | System Context (C4 L1) — contexto de negócio e técnico |
-| 5. Building Block View | Container/Component (C4 L2/L3), hierárquico; "nível 1 é seu amigo" |
-| 6. Runtime View | Sequence / Dynamic para cenários importantes, interfaces críticas, erros |
+| 3. Context and Scope | System Context (C4 L1): business and technical context |
+| 5. Building Block View | Container/Component (C4 L2/L3), hierarchical; "level 1 is your friend" |
+| 6. Runtime View | Sequence / Dynamic for important scenarios, critical interfaces, errors |
 | 7. Deployment View | Deployment diagram |
-| 8. Cross-cutting Concepts | Diagramas de conceito (auth, logging, multi-tenancy) |
-| 9. Architecture Decisions | ADRs (podem referenciar diagramas) |
+| 8. Cross-cutting Concepts | Concept diagrams (auth, logging, multi-tenancy) |
+| 9. Architecture Decisions | ADRs (they can reference diagrams) |
 
-## 4. Ícones dos provedores de nuvem
+## 4. Cloud provider icons
 
-- **AWS**: use o pacote oficial "AWS Architecture Icons" (atualizado periodicamente). Elementos do sistema: service icons, resource icons, **groups** (AWS Cloud, Region, VPC, AZ, subnet, Auto Scaling group — cada grupo com ícone + label e cor própria) e setas. Use ícones só para o que realmente representam.
-- **Azure**: ícones oficiais em SVG no Azure Architecture Center. Coloque o nome do produto perto do ícone; não corte, gire, distorça; não use ícone da Microsoft para representar seu produto.
-- **Google Cloud**: biblioteca oficial em cloud.google.com/icons e a ferramenta Architecture Diagramming Tool.
+- **AWS**: use the official "AWS Architecture Icons" package (updated periodically). Its building blocks: service icons, resource icons, **groups** (AWS Cloud, Region, VPC, AZ, subnet, Auto Scaling group, each with its own icon, label and color) and arrows. Use an icon only for what it actually represents.
+- **Azure**: official SVG icons in the Azure Architecture Center. Put the product name next to the icon; don't crop, rotate or distort it; don't use a Microsoft icon to represent your own product.
+- **Google Cloud**: the official library at cloud.google.com/icons and the Architecture Diagramming Tool.
 
-**Regra desta skill**: no Excalidraw/Mermaid sem biblioteca de ícones, use **caixa + nome do serviço + tecnologia** (ex.: "Orders DB [Database: Amazon RDS PostgreSQL]"). Ícones complementam, nunca substituem o texto. Se o usuário quiser ícones oficiais, sugira importar a biblioteca do provedor no Excalidraw (libraries.excalidraw.com) ou no FigJam.
+**This skill's rule**: in Excalidraw/Mermaid without an icon library, use **box + service name + technology** (e.g. "Orders DB [Database: Amazon RDS PostgreSQL]"). Icons complement the text; they never replace it. If the user wants official icons, suggest importing the provider's library into Excalidraw (libraries.excalidraw.com) or FigJam.
 
-## 5. Outras notações de referência
-- **UML 2** (sequência, estados, atividades, classes) — ver `notation.md`.
-- **Crow's foot / Information Engineering** para ERD — ver `notation.md`.
-- **Enterprise Integration Patterns** (Hohpe & Woolf) — vocabulário de mensageria: channel, point-to-point, publish-subscribe, dead letter channel, message router, content-based router, splitter, aggregator, competing consumers, idempotent consumer, correlation id, request-reply.
-- **BPMN** para processos de negócio (use só se o público já conhece).
-- **Diagrams as code**: Mermaid, PlantUML (C4-PlantUML), Structurizr DSL, `diagrams` (Python). Mermaid C4 é compatível com a sintaxe C4-PlantUML.
+## 5. Other reference notations
+- **UML 2** (sequence, state, activity, class): see `notation.md`.
+- **Crow's foot / Information Engineering** for ERDs: see `notation.md`.
+- **Enterprise Integration Patterns** (Hohpe & Woolf): the messaging vocabulary (channel, point-to-point, publish-subscribe, dead letter channel, message router, content-based router, splitter, aggregator, competing consumers, idempotent consumer, correlation identifier, request-reply).
+- **BPMN** for business processes (only if the audience already knows it).
+- **Diagrams as code**: Mermaid, PlantUML (C4-PlantUML), Structurizr DSL, `diagrams` (Python). Mermaid's C4 syntax is compatible with C4-PlantUML.

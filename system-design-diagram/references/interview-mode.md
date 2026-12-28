@@ -1,44 +1,44 @@
-# Modo entrevista / design review
+# Interview / design review mode
 
-Quando o usuário estiver se preparando para entrevista de system design, ou conduzindo um design review, o diagrama acompanha um roteiro. Os frameworks de mercado (Alex Xu "4 steps", RESHADED, Exponent, Hello Interview) convergem no mesmo fluxo.
+When the user is preparing for a system design interview, or running a design review, the diagrams follow a script. The common frameworks (Alex Xu's "4 steps", RESHADED, Exponent, Hello Interview) converge on the same flow.
 
-## Fluxo padrão (~45 min) e o que desenhar em cada passo
+## Standard flow (~45 min) and what to draw at each step
 
-| Passo | Tempo | O que produzir |
+| Step | Time | What to produce |
 |---|---|---|
-| 1. Requisitos | 5–7 min | Nota/quadro: requisitos **funcionais** (3–5 bullets) e **não funcionais** (latência, disponibilidade, consistência, escala, durabilidade). Fora de escopo explícito |
-| 2. Estimativa | ~5 min | Nota com DAU, RPS médio/pico, razão leitura:escrita, tamanho de dados/ano, banda. Números redondos, mostre a conta |
-| 3. API / interface | ~5 min | Lista de endpoints (`POST /orders`, `GET /orders/{id}?cursor=`) ou eventos. Lembre de paginação e idempotência |
-| 4. Modelo de dados | ~5 min | ERD pequeno ou tabela de entidades + escolha de banco (e por quê) |
-| 5. High-level design | 10–15 min | **Container diagram** com o caminho de escrita e de leitura numerados. Cubra o sistema inteiro antes de aprofundar |
-| 6. Deep dive | 10–20 min | 2–3 pontos críticos: um **sequence** do fluxo mais difícil + diagramas de zoom (sharding, cache, fila) |
-| 7. Trade-offs e gargalos | ~5 min | Notas sobre o diagrama: SPOFs, hot partitions, consistência eventual, custos; e o que mudaria com 10x de escala |
+| 1. Requirements | 5–7 min | A note/panel: **functional** requirements (3–5 bullets) and **non-functional** ones (latency, availability, consistency, scale, durability). Explicitly out of scope |
+| 2. Estimates | ~5 min | A note with DAU, average/peak RPS, read:write ratio, data size per year, bandwidth. Round numbers; show the math |
+| 3. API / interface | ~5 min | A list of endpoints (`POST /orders`, `GET /orders/{id}?cursor=`) or events. Remember pagination and idempotency |
+| 4. Data model | ~5 min | A small ERD or entity table + the database choice (and why) |
+| 5. High-level design | 10–15 min | A **container diagram** with numbered write and read paths. Cover the whole system before going deep |
+| 6. Deep dive | 10–20 min | 2–3 critical points: a **sequence** of the hardest flow (with `alt`/`loop` for failure and retries) + zoomed-in diagrams (sharding, cache, queue) |
+| 7. Trade-offs and bottlenecks | ~5 min | Notes on the diagram: SPOFs, hot partitions, eventual consistency, cost; and what would change at 10x scale |
 
-## Layout de quadro para entrevista (um board só)
+## Single-board interview layout
 ```
 ┌──────────────────────────┬─────────────────────────────┐
-│ Requisitos (F / NF)      │ Estimativas                 │
+│ Requirements (F / NF)    │ Estimates                   │
 ├──────────────────────────┼─────────────────────────────┤
-│ API                      │ Modelo de dados             │
+│ API                      │ Data model                  │
 ├──────────────────────────┴─────────────────────────────┤
-│ High-level design (container, fluxo numerado)          │
+│ High-level design (container, numbered flow)           │
 ├────────────────────────────────────────────────────────┤
-│ Deep dives (sequence / zoom)  │ Trade-offs & gargalos  │
+│ Deep dives (sequence / zoom)  │ Trade-offs & bottlenecks│
 └────────────────────────────────────────────────────────┘
 ```
-No Excalidraw, use frames ou retângulos tracejados como seções; cada seção com título.
+In Excalidraw, use frames or dashed rectangles as sections, each with a title.
 
-## Dicas que aparecem em todos os frameworks
-- Escreva os requisitos e volte a eles para justificar decisões.
-- Desenhe primeiro uma versão simples que funcione; depois escale.
-- Mostre setas para **leitura e escrita**.
-- Não vá fundo em um componente antes de cobrir o sistema todo.
-- Diga trade-offs em voz alta e anote no diagrama ("Escolhi Cassandra: escrita alta, consulta por chave; perdemos joins").
-- Sinais de senioridade: paginação por cursor, idempotência, backpressure, observabilidade, modos de falha, custo.
+## Tips every framework shares
+- Write the requirements down and come back to them to justify decisions.
+- Draw a simple version that works first; then scale it.
+- Show arrows for **both reads and writes**.
+- Don't go deep into one component before covering the whole system.
+- Say trade-offs out loud and write them on the diagram ("Chose Cassandra: high write throughput, key lookups; we lose joins").
+- Seniority signals: cursor pagination, idempotency, backpressure, observability, failure modes, cost.
 
-## Perguntas que a skill pode fazer para completar o desenho (no máximo uma por vez)
-- Qual a escala esperada (usuários/RPS)?
-- Leitura ou escrita domina?
-- Consistência forte é necessária em algum ponto (pagamento, estoque)?
-- Algum requisito de latência ou região?
-- Já existe stack definida (cloud, linguagem, banco)?
+## Questions the skill can ask to complete the drawing (at most one at a time)
+- What scale is expected (users / RPS)?
+- Do reads or writes dominate?
+- Is strong consistency needed anywhere (payments, inventory)?
+- Any latency or region requirements?
+- Is there already a stack in place (cloud, language, database)?

@@ -48,27 +48,47 @@
 </style></head>
 <body>
 <div id="chat">
-  <div class="head"><span class="pill">skill ativa: <b>system-design-diagram</b></span></div>
+  <div class="head"><span class="pill"><span data-t="skill"></span> <b>system-design-diagram</b></span></div>
   <div class="thread">
     <div class="user" id="userMsg"></div>
     <div class="agent">
-      <div class="who" id="who" style="opacity:0">ASSISTENTE</div>
-      <div class="step" id="s0"><span class="ic"></span><span>Entendi o sistema: <b>9 componentes</b>, <b>8 fluxos</b>, 1 boundary (AWS VPC)</span></div>
-      <div class="step" id="s1"><span class="ic"></span><span>Diagrama escolhido: <b>Container (C4 nível 2)</b>, fluxo numerado</span></div>
-      <div class="step" id="s2"><span class="ic"></span><span>Gerando <code>diagram_gen.py spec.json -o pedidos</code></span></div>
-      <div class="step" id="s3"><span class="ic"></span><span>Revisão: título, legenda, setas rotuladas, sync × async <code>--validate OK</code></span></div>
-      <div><span class="file" id="f0"><span class="ext">EXC</span>pedidos.excalidraw</span><span class="file" id="f1"><span class="ext mmd">MMD</span>pedidos.mmd</span></div>
+      <div class="who" id="who" style="opacity:0" data-t="who"></div>
+      <div class="step" id="s0"><span class="ic"></span><span data-t="s0"></span></div>
+      <div class="step" id="s1"><span class="ic"></span><span data-t="s1"></span></div>
+      <div class="step" id="s2"><span class="ic"></span><span data-t="s2"></span></div>
+      <div class="step" id="s3"><span class="ic"></span><span data-t="s3"></span></div>
+      <div><span class="file" id="f0"><span class="ext">EXC</span><span data-t="fexc"></span></span><span class="file" id="f1"><span class="ext mmd">MMD</span><span data-t="fmmd"></span></span></div>
     </div>
   </div>
-  <div class="composer"><span id="typed"></span><span class="ph" id="ph">Descreva a arquitetura…</span><span class="caret" id="caret"></span><div class="send" id="send">↑</div></div>
+  <div class="composer"><span id="typed"></span><span class="ph" id="ph" data-t="ph"></span><span class="caret" id="caret"></span><div class="send" id="send">↑</div></div>
 </div>
 <div id="canvas">
-  <div class="tab"><b>pedidos.excalidraw</b> · Excalidraw</div>
+  <div class="tab"><b data-t="fexc"></b> · Excalidraw</div>
   <div id="stage"></div>
-  <div class="caption" id="cap">Pronto: arraste o .excalidraw no Excalidraw e edite à vontade</div>
+  <div class="caption" id="cap" data-t="cap"></div>
 </div>
 <script>
-const PROMPT = "Desenha o system design: app mobile chama um API Gateway, que manda pro serviço de pedidos (Java). O serviço grava no Postgres, usa Redis de cache e publica um evento no Kafka. Um worker em Go consome e cobra no Stripe.";
+const TEXT = {
+  "en": {
+    prompt: "Draw the system design: a mobile app calls an API Gateway, which routes to the order service (Java). The service stores orders in Postgres, uses Redis as a cache and publishes an event to Kafka. A Go worker consumes it and charges the customer through Stripe.",
+    skill: "active skill:", who: "ASSISTANT", ph: "Describe the architecture…", fexc: "orders.excalidraw", fmmd: "orders.mmd",
+    s0: "Understood the system: <b>9 components</b>, <b>8 flows</b>, 1 boundary (AWS VPC)",
+    s1: "Diagram: <b>Container (C4 level 2)</b>, numbered flow",
+    s2: "Running <code>diagram_gen.py spec.json -o orders</code>",
+    s3: "Review: title, legend, labeled arrows, sync × async <code>--validate OK</code>",
+    cap: "Done: drop the .excalidraw into Excalidraw and keep editing"
+  },
+  "pt-BR": {
+    prompt: "Desenha o system design: app mobile chama um API Gateway, que manda pro serviço de pedidos (Java). O serviço grava no Postgres, usa Redis de cache e publica um evento no Kafka. Um worker em Go consome e cobra no Stripe.",
+    skill: "skill ativa:", who: "ASSISTENTE", ph: "Descreva a arquitetura…", fexc: "pedidos.excalidraw", fmmd: "pedidos.mmd",
+    s0: "Entendi o sistema: <b>9 componentes</b>, <b>8 fluxos</b>, 1 boundary (AWS VPC)",
+    s1: "Diagrama escolhido: <b>Container (C4 nível 2)</b>, fluxo numerado",
+    s2: "Gerando <code>diagram_gen.py spec.json -o pedidos</code>",
+    s3: "Revisão: título, legenda, setas rotuladas, sync × async <code>--validate OK</code>",
+    cap: "Pronto: arraste o .excalidraw no Excalidraw e edite à vontade"
+  }
+};
+let PROMPT = TEXT.en.prompt;
 const T = { type0: 0.7, type1: 5.2, send: 5.5, who: 6.0, s: [6.3, 7.0, 7.7, 8.6], files: 9.3, toCanvas: 10.2,
             draw0: 10.7, stepDur: 0.62, zoomOut: 0, end: 0 };
 let SVGS = [], FOCUS = [], W = 0, H = 0;
@@ -76,7 +96,11 @@ const clamp = (x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const ease = x => x<.5 ? 2*x*x : 1-Math.pow(-2*x+2,2)/2;
 const lerp = (a,b,t)=>a+(b-a)*t;
 
-window.init = async function(doc, plan) {
+window.init = async function(doc, plan, lang) {
+  const L = TEXT[lang] || TEXT.en;
+  PROMPT = L.prompt;
+  document.documentElement.lang = lang || "en";
+  document.querySelectorAll("[data-t]").forEach(el => { el.innerHTML = L[el.dataset.t]; });
   FOCUS = plan.focus;
   const order = plan.steps;
   for (let k = 0; k < order.length; k++) {

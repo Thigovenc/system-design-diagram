@@ -1,20 +1,103 @@
-{"title":"Container diagram: URL Shortener","nodes":[
-{"id":"u","label":"Usuário","kind":"person"},
-{"id":"lb","label":"Load Balancer","kind":"lb","tech":"ALB"},
-{"id":"w","label":"Write API","kind":"service","tech":"Go"},
-{"id":"r","label":"Read API","kind":"service","tech":"Go"},
-{"id":"c","label":"Cache","kind":"cache","tech":"Redis"},
-{"id":"d","label":"URLs DB","kind":"database","tech":"Cassandra"},
-{"id":"k","label":"click-events","kind":"topic","tech":"Kafka"},
-{"id":"a","label":"Analytics","kind":"worker","tech":"Flink"}],
-"edges":[
-{"from":"u","to":"lb","label":"GET /abc123"},
-{"from":"lb","to":"w","label":"POST /urls"},
-{"from":"lb","to":"r","label":"GET /{code}"},
-{"from":"r","to":"c","label":"Lê"},
-{"from":"r","to":"d","label":"Lê em miss"},
-{"from":"w","to":"d","label":"Grava"},
-{"from":"r","to":"k","label":"Publica clique","style":"async"},
-{"from":"k","to":"a","label":"Consome","style":"async"},
-
-{"from":"r","to":"lb","label":"302","style":"return"}]}
+{
+  "title": "Container diagram: URL Shortener",
+  "nodes": [
+    {
+      "id": "u",
+      "label": "User",
+      "kind": "person"
+    },
+    {
+      "id": "lb",
+      "label": "Load Balancer",
+      "kind": "lb",
+      "tech": "ALB"
+    },
+    {
+      "id": "w",
+      "label": "Write API",
+      "kind": "service",
+      "tech": "Go"
+    },
+    {
+      "id": "r",
+      "label": "Read API",
+      "kind": "service",
+      "tech": "Go"
+    },
+    {
+      "id": "c",
+      "label": "Cache",
+      "kind": "cache",
+      "tech": "Redis"
+    },
+    {
+      "id": "d",
+      "label": "URLs DB",
+      "kind": "database",
+      "tech": "Cassandra"
+    },
+    {
+      "id": "k",
+      "label": "click-events",
+      "kind": "topic",
+      "tech": "Kafka"
+    },
+    {
+      "id": "a",
+      "label": "Analytics",
+      "kind": "worker",
+      "tech": "Flink"
+    }
+  ],
+  "edges": [
+    {
+      "from": "u",
+      "to": "lb",
+      "label": "GET /abc123"
+    },
+    {
+      "from": "lb",
+      "to": "w",
+      "label": "POST /urls"
+    },
+    {
+      "from": "lb",
+      "to": "r",
+      "label": "GET /{code}"
+    },
+    {
+      "from": "r",
+      "to": "c",
+      "label": "Reads"
+    },
+    {
+      "from": "r",
+      "to": "d",
+      "label": "Reads on miss"
+    },
+    {
+      "from": "w",
+      "to": "d",
+      "label": "Writes"
+    },
+    {
+      "from": "r",
+      "to": "k",
+      "label": "Publishes click",
+      "style": "async"
+    },
+    {
+      "from": "k",
+      "to": "a",
+      "label": "Consumes",
+      "style": "async"
+    },
+    {
+      "from": "r",
+      "to": "lb",
+      "label": "302",
+      "style": "return"
+    }
+  ],
+  "lang": "en"
+}

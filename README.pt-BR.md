@@ -4,7 +4,7 @@
 
 Agent Skill (formato `SKILL.md`) que transforma uma ideia de arquitetura, descrita em texto, código ou notas, em **diagramas de system design legíveis e no padrão de mercado**, prontos para **Excalidraw**, **FigJam** ou **Mermaid**.
 
-![Demo: um prompt descrevendo a arquitetura vira um container diagram no Excalidraw](docs/demo.gif)
+![Demo: um prompt descrevendo a arquitetura vira um container diagram no Excalidraw](docs/demo.pt-BR.gif)
 
 Feita para quem tem a solução na cabeça e não quer perder tempo alinhando caixinha: devs back-end, arquitetos e quem está estudando para entrevista de system design.
 
@@ -31,7 +31,7 @@ Feita para quem tem a solução na cabeça e não quer perder tempo alinhando ca
 | Enterprise Integration Patterns | Vocabulário de mensageria (DLQ, pub/sub, competing consumers…) |
 | AWS, Azure e Google Cloud | Regras de uso de ícones oficiais |
 
-Os detalhes estão em [`system-design-diagram/references/`](system-design-diagram/references).
+Os detalhes estão em [`system-design-diagram/references/`](system-design-diagram/references). Os arquivos da skill estão em inglês; ela responde no idioma de quem pede.
 
 ## Estrutura
 
@@ -47,7 +47,7 @@ system-design-diagram/        ← a skill (copie esta pasta)
 │   └── spec-format.md        ← spec JSON do gerador
 ├── scripts/diagram_gen.py    ← spec JSON → .excalidraw + .mmd
 └── assets/                   ← specs e saídas de exemplo
-examples/                     ← mais specs
+examples/                     ← mais specs (URL shortener, deployment multi-AZ)
 docs/                         ← GIF de demonstração e script que o gera
 tests/                        ← testes do gerador
 ```
@@ -82,6 +82,7 @@ python3 system-design-diagram/scripts/diagram_gen.py --validate url-shortener.ex
 Spec mínima:
 ```json
 {
+  "lang": "pt-BR",
   "title": "Container diagram: Sistema de Pedidos",
   "nodes": [
     {"id": "app", "label": "App", "kind": "client"},
@@ -98,11 +99,29 @@ Spec mínima:
 ```
 Referência completa: [`spec-format.md`](system-design-diagram/references/spec-format.md).
 
-O gerador calcula as camadas da esquerda para a direita (inclusive com ciclos), ordena os nós para reduzir cruzamentos, desvia setas que passariam por cima de caixas, prende setas e rótulos às caixas e gera a legenda só com o que foi usado.
+O que o gerador faz por você:
+- calcula as camadas da esquerda para a direita, inclusive quando o fluxo tem ciclos;
+- ordena os nós para reduzir cruzamentos e alarga os espaços para caber rótulos longos;
+- aumenta as caixas para caber o texto, e desenha bancos e object storage como cilindros;
+- distribui as setas que saem do mesmo lado de uma caixa, e desvia setas que passariam por cima de caixas;
+- aninha boundaries (Region > VPC > AZ) com `"parent"`;
+- prende setas e rótulos às caixas, para eles acompanharem quando você move as coisas no Excalidraw;
+- gera a legenda só com as formas e estilos de linha usados, em inglês ou português (`"lang": "pt-BR"`).
+
+Os diagramas de sequência têm fragmentos UML (`alt`, `opt`, `loop`, `par`, `critical`, `break`) e barras de ativação, calculadas a partir de cada chamada síncrona e do seu retorno. A mesma spec também gera o Mermaid, com as ativações `+`/`-` pareadas.
+
+## Exemplos
+
+| Spec | O que mostra |
+|---|---|
+| [`assets/example-architecture.pt-BR.json`](system-design-diagram/assets/example-architecture.pt-BR.json) | Container diagram (C4 L2) de um sistema de pedidos |
+| [`assets/example-sequence.pt-BR.json`](system-design-diagram/assets/example-sequence.pt-BR.json) | Criação de pedido com `loop` de retentativas e `alt` aprovado/recusado |
+| [`examples/deployment-multi-az.json`](examples/deployment-multi-az.json) | Deployment em duas AZs dentro de uma VPC dentro de uma região (em inglês) |
+| [`examples/url-shortener.json`](examples/url-shortener.json) | Clássico de entrevista: leitura/escrita separadas, cache, analytics de cliques (em inglês) |
 
 ## Demo
 
-O GIF acima é gerado pelo próprio gerador e renderizado com o motor do Excalidraw. Para refazer depois de mudar a skill (requer Node, Python com Playwright, Google Chrome e ffmpeg):
+O GIF acima é gerado pelo próprio gerador e renderizado com o motor do Excalidraw. Também existe a versão em inglês ([`docs/demo.gif`](docs/demo.gif)). Para refazer os dois depois de mudar a skill (requer Node, Python com Playwright, Google Chrome e ffmpeg):
 
 ```bash
 docs/demo/build.sh

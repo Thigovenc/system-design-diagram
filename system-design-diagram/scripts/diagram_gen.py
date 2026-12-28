@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
 """
-diagram_gen.py - Gera diagramas de system design a partir de uma spec JSON.
+diagram_gen.py - Build system design diagrams from a JSON spec.
 
-Saídas:
-  - .excalidraw  (abre em excalidraw.com: menu > Open, ou arrastar o arquivo)
+Outputs:
+  - .excalidraw  (open at excalidraw.com: menu > Open, or drag the file onto the canvas)
   - .mmd         (Mermaid: README/PR/ADR, FigJam via generate_diagram, mermaid.live)
 
-Uso:
-  python3 diagram_gen.py spec.json -o saida            # gera saida.excalidraw e saida.mmd
-  python3 diagram_gen.py spec.json -o saida --only excalidraw
-  python3 diagram_gen.py --validate arquivo.excalidraw  # só valida um arquivo existente
+Usage:
+  python3 diagram_gen.py spec.json -o out               # writes out.excalidraw and out.mmd
+  python3 diagram_gen.py spec.json -o out --only excalidraw
+  python3 diagram_gen.py spec.json -o out --lang pt-BR  # override the spec's language
+  python3 diagram_gen.py --validate file.excalidraw     # validate an existing file
 
-Tipos de spec suportados (campo "type"):
-  - "architecture" (default): context, container, component, deployment, dataflow...
-  - "sequence": participantes + mensagens (UML-like)
+Spec types ("type" field):
+  - "architecture" (default): context, container, component, deployment, data flow...
+  - "sequence": participants + messages, with alt/opt/loop/par fragments
 
-Veja ../assets/example-architecture.json e ../assets/example-sequence.json.
+See ../references/spec-format.md and ../assets/*.json.
 """
 import argparse
 import json
@@ -25,45 +26,93 @@ import time
 from collections import defaultdict, deque
 
 # --------------------------------------------------------------------------
-# Visual language (mantenha em sincronia com references/notation.md)
+# Visual language (keep in sync with references/notation.md)
 # --------------------------------------------------------------------------
 STROKE = "#1e1e1e"
 KINDS = {
-    # kind: (shape, background, stroke_style, c4_type_label)
-    "person":    ("ellipse",   "#d0bfff", "solid",  "Person"),
-    "client":    ("rectangle", "#a5d8ff", "solid",  "Client"),
-    "gateway":   ("rectangle", "#99e9f2", "solid",  "Gateway"),
-    "lb":        ("rectangle", "#99e9f2", "solid",  "Load Balancer"),
-    "cdn":       ("rectangle", "#99e9f2", "solid",  "CDN"),
-    "service":   ("rectangle", "#b2f2bb", "solid",  "Service"),
-    "worker":    ("rectangle", "#b2f2bb", "solid",  "Worker"),
-    "function":  ("rectangle", "#b2f2bb", "solid",  "Function"),
-    "component": ("rectangle", "#d3f9d8", "solid",  "Component"),
-    "database":  ("rectangle", "#ffec99", "solid",  "Database"),
-    "cache":     ("rectangle", "#ffd8a8", "solid",  "Cache"),
-    "storage":   ("rectangle", "#ffec99", "solid",  "Object Storage"),
-    "search":    ("rectangle", "#ffec99", "solid",  "Search Index"),
-    "queue":     ("rectangle", "#ffc9c9", "solid",  "Queue"),
-    "topic":     ("rectangle", "#ffc9c9", "solid",  "Topic / Stream"),
-    "external":  ("rectangle", "#e9ecef", "dashed", "External System"),
-    "system":    ("rectangle", "#a5d8ff", "solid",  "Software System"),
-    "decision":  ("diamond",   "#fff3bf", "solid",  "Decision"),
-    "note":      ("rectangle", "#fff9db", "dotted", "Note"),
+    # kind: (shape, background, stroke style)
+    "person":    ("ellipse",   "#d0bfff", "solid"),
+    "client":    ("rectangle", "#a5d8ff", "solid"),
+    "gateway":   ("rectangle", "#99e9f2", "solid"),
+    "lb":        ("rectangle", "#99e9f2", "solid"),
+    "cdn":       ("rectangle", "#99e9f2", "solid"),
+    "service":   ("rectangle", "#b2f2bb", "solid"),
+    "worker":    ("rectangle", "#b2f2bb", "solid"),
+    "function":  ("rectangle", "#b2f2bb", "solid"),
+    "component": ("rectangle", "#d3f9d8", "solid"),
+    "database":  ("cylinder",  "#ffec99", "solid"),
+    "storage":   ("cylinder",  "#ffec99", "solid"),
+    "search":    ("rectangle", "#ffec99", "solid"),
+    "cache":     ("rectangle", "#ffd8a8", "solid"),
+    "queue":     ("rectangle", "#ffc9c9", "solid"),
+    "topic":     ("rectangle", "#ffc9c9", "solid"),
+    "external":  ("rectangle", "#e9ecef", "dashed"),
+    "system":    ("rectangle", "#a5d8ff", "solid"),
+    "decision":  ("diamond",   "#fff3bf", "solid"),
+    "note":      ("rectangle", "#fff9db", "dotted"),
 }
 EDGE_STYLES = {
-    # style: (strokeStyle, endArrowhead, legend text)
-    "sync":   ("solid",  "arrow", "Chamada síncrona (request/response)"),
-    "async":  ("dashed", "arrow", "Assíncrono (evento/mensagem)"),
-    "return": ("dotted", "arrow", "Retorno / resposta"),
-    "data":   ("solid",  "triangle", "Fluxo de dados / replicação"),
+    # style: (stroke style, end arrowhead)
+    "sync":   ("solid",  "arrow"),
+    "async":  ("dashed", "arrow"),
+    "return": ("dotted", "arrow"),
+    "data":   ("solid",  "triangle"),
 }
+
+I18N = {
+    "en": {
+        "kinds": {
+            "person": "Person", "client": "Client", "gateway": "Gateway",
+            "lb": "Load Balancer", "cdn": "CDN", "service": "Service", "worker": "Worker",
+            "function": "Function", "component": "Component", "database": "Database",
+            "storage": "Object Storage", "search": "Search Index", "cache": "Cache",
+            "queue": "Queue", "topic": "Topic / Stream", "external": "External System",
+            "system": "Software System", "decision": "Decision", "note": "Note",
+        },
+        "edges": {
+            "sync": "Synchronous call (request/response)",
+            "async": "Asynchronous (event/message)",
+            "return": "Return / response",
+            "data": "Data flow / replication",
+        },
+        "legend": "Legend", "diagram": "Diagram", "sequence": "Sequence diagram",
+        "activation": "Active (processing)", "fragment": "Fragment (alt / opt / loop / par)",
+    },
+    "pt-BR": {
+        "kinds": {
+            "person": "Pessoa", "client": "Cliente", "gateway": "Gateway",
+            "lb": "Load Balancer", "cdn": "CDN", "service": "Serviço", "worker": "Worker",
+            "function": "Função", "component": "Componente", "database": "Banco de dados",
+            "storage": "Object Storage", "search": "Índice de busca", "cache": "Cache",
+            "queue": "Fila", "topic": "Tópico / Stream", "external": "Sistema externo",
+            "system": "Sistema de software", "decision": "Decisão", "note": "Nota",
+        },
+        "edges": {
+            "sync": "Chamada síncrona (request/response)",
+            "async": "Assíncrono (evento/mensagem)",
+            "return": "Retorno / resposta",
+            "data": "Fluxo de dados / replicação",
+        },
+        "legend": "Legenda", "diagram": "Diagrama", "sequence": "Diagrama de sequência",
+        "activation": "Ativo (processando)", "fragment": "Fragmento (alt / opt / loop / par)",
+    },
+}
+LANG_ALIASES = {"pt": "pt-BR", "pt-br": "pt-BR", "pt_br": "pt-BR", "en-us": "en", "en-gb": "en"}
 
 NODE_W, NODE_H = 240, 110
 GAP_X, GAP_Y = 140, 70
 MARGIN_X, MARGIN_Y = 80, 160
-FONT = 5        # 5 = Excalifont (padrão atual, mão-livre); 1 = Virgil; 2 = Helvetica; 3 = Cascadia
+FONT = 5        # 5 = Excalifont (current hand-drawn default); 1 = Virgil; 2 = Helvetica; 3 = Cascadia
 FONT_SIZE = 18
+EDGE_FONT = 15
 LINE_H = 1.25
+BOUNDARY_PAD = 40
+BOUNDARY_HEADER = 34
+
+
+def tr(lang):
+    lang = LANG_ALIASES.get((lang or "en").lower(), lang or "en")
+    return I18N.get(lang, I18N["en"])
 
 
 def _rid():
@@ -105,6 +154,15 @@ def _text(eid, text, x, y, size=FONT_SIZE, container=None, align="center",
                  lineHeight=LINE_H, autoResize=True, baseline=int(size * 0.9))
 
 
+def _arrow(eid, x, y, pts, **kw):
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    base = dict(points=pts, lastCommittedPoint=None, startBinding=None, endBinding=None,
+                startArrowhead=None, endArrowhead="arrow", elbowed=False)
+    base.update(kw)
+    return _base(eid, "arrow", x, y, max(xs) - min(xs), max(ys) - min(ys), **base)
+
+
 def _wrap(s, width=26):
     words, lines, cur = s.split(), [], ""
     for w in words:
@@ -118,15 +176,24 @@ def _wrap(s, width=26):
     return "\n".join(lines)
 
 
+def _edge_label(e):
+    label = e.get("label", "")
+    if e.get("protocol"):
+        label = f"{label}\n[{e['protocol']}]" if label else f"[{e['protocol']}]"
+    if e.get("step") is not None:
+        label = f"{e['step']}. {label}"
+    return label
+
+
 # --------------------------------------------------------------------------
-# Layout (camadas da esquerda p/ direita, estilo Sugiyama simplificado)
+# Layout (left-to-right layers, simplified Sugiyama)
 # --------------------------------------------------------------------------
 def _dag_edges(ids, edges):
-    """Arestas 'para frente' (sem retornos e sem back-edges de ciclos, via DFS)."""
+    """Forward edges only: drops return edges and DFS back-edges (breaks cycles)."""
     adj = defaultdict(list)
     for e in edges:
         if e.get("style") == "return" or e["from"] == e["to"]:
-            continue  # retorno não define hierarquia
+            continue
         if e["from"] in ids and e["to"] in ids:
             adj[e["from"]].append(e["to"])
     state, keep = {}, []
@@ -136,7 +203,7 @@ def _dag_edges(ids, edges):
         state[u] = 1
         for v in adj[u]:
             if state.get(v) == 1:
-                continue            # back-edge: ignora (quebra ciclo)
+                continue
             keep.append((u, v))
             if v not in state:
                 dfs(v)
@@ -163,7 +230,7 @@ def compute_layers(nodes, edges):
         indeg[v] += 1
     layer = {i: explicit.get(i, 0) for i in ids}
     q = deque([i for i in ids if indeg[i] == 0])
-    while q:  # longest path em ordem topológica
+    while q:  # longest path in topological order
         u = q.popleft()
         for v in out[u]:
             if v not in explicit:
@@ -175,7 +242,7 @@ def compute_layers(nodes, edges):
 
 
 def _order_columns(cols, nodes, edges, layers):
-    """Heurística do baricentro (2 varreduras) para reduzir cruzamentos."""
+    """Barycenter heuristic (2 sweeps) to reduce crossings."""
     nbrs = defaultdict(list)
     for e in edges:
         nbrs[e["from"]].append(e["to"])
@@ -196,35 +263,106 @@ def _order_columns(cols, nodes, edges, layers):
                 rank[n["id"]] = r
 
 
-def layout(spec):
+def _boundary_depths(spec):
+    """Nesting depth of each boundary (0 = outermost)."""
+    bmap = {b["id"]: b for b in spec.get("boundaries", [])}
+    depth = {}
+
+    def d(bid, seen=()):
+        if bid in depth:
+            return depth[bid]
+        p = bmap[bid].get("parent")
+        if not p or p not in bmap or p in seen:
+            depth[bid] = 0
+        else:
+            depth[bid] = d(p, seen + (bid,)) + 1
+        return depth[bid]
+    for bid in bmap:
+        d(bid)
+    return depth
+
+
+def _node_chain(n, bmap):
+    """List of boundaries enclosing a node, innermost first."""
+    chain, b = [], n.get("boundary")
+    while b and b in bmap and b not in chain:
+        chain.append(b)
+        b = bmap[b].get("parent")
+    return chain
+
+
+def node_size(n, t, c4=True):
+    """Box grows to fit its text; ellipses need extra room for their curved sides."""
+    if "width" in n and "height" in n:
+        return n["width"], n["height"]
+    shape = KINDS.get(n.get("kind", "service"), KINDS["service"])[0]
+    tw, th = _text_size(node_label(n, t, c4), n.get("fontSize", FONT_SIZE))
+    k = 1.45 if shape in ("ellipse", "diamond") else 1.0
+    w = max(NODE_W, tw * k + 36)
+    h = max(NODE_H, th * k + (40 if shape == "cylinder" else 28))
+    return n.get("width", w), n.get("height", h)
+
+
+def layout(spec, t):
     nodes, edges = spec["nodes"], spec.get("edges", [])
+    c4 = spec.get("c4Labels", True)
+    sizes = {n["id"]: node_size(n, t, c4) for n in nodes}
     layers = compute_layers(nodes, edges)
     cols = defaultdict(list)
     for n in nodes:
         cols[layers[n["id"]]].append(n)
     _order_columns(cols, nodes, edges, layers)
     max_rows = max(len(v) for v in cols.values())
+
+    # column gap grows with the widest label crossing it, and with boundary nesting
+    bmap = {b["id"]: b for b in spec.get("boundaries", [])}
+    chains = {n["id"]: _node_chain(n, bmap) for n in nodes}
+    max_layer = max(cols)
+    gaps = {k: GAP_X for k in range(max_layer + 1)}
+    for e in edges:
+        a, b = layers.get(e["from"]), layers.get(e["to"])
+        if a is None or b is None or a == b:
+            continue
+        lo, hi = min(a, b), max(a, b)
+        lw, _ = _text_size(_edge_label(e) or " ", EDGE_FONT)
+        need = (lw + 50) / (hi - lo) - NODE_W * (hi - lo - 1) / (hi - lo)
+        for k in range(lo, hi):
+            gaps[k] = max(gaps[k], need)
+    for k in range(max_layer):
+        left = [chains[n["id"]] for n in cols.get(k, [])]
+        right = [chains[n["id"]] for n in cols.get(k + 1, [])]
+        # boundaries that close between column k and k+1 need room for their padding
+        closing = max([len([b for b in c if all(b not in r for r in right)]) for c in left] or [0])
+        opening = max([len([b for b in c if all(b not in l for l in left)]) for c in right] or [0])
+        gaps[k] = max(gaps[k], (closing + opening) * BOUNDARY_PAD + 60 if closing + opening else 0)
+    col_w = {k: max([sizes[n["id"]][0] for n in cols.get(k, [])] or [NODE_W])
+             for k in range(max_layer + 1)}
+    col_x, x = {}, MARGIN_X
+    for k in range(max_layer + 1):
+        col_x[k] = x
+        x += col_w[k] + gaps[k]
+
+    max_h = max(h for _, h in sizes.values())
+    row_h = max_h + GAP_Y + (BOUNDARY_HEADER if spec.get("boundaries") else 0)
     pos = {}
     for k, col in cols.items():
-        offset = (max_rows - len(col)) * (NODE_H + GAP_Y) / 2
+        offset = (max_rows - len(col)) * row_h / 2
         for r, n in enumerate(col):
             r_eff = n.get("row", r) if "row" in n else r
-            x = MARGIN_X + k * (NODE_W + GAP_X)
-            y = MARGIN_Y + (0 if "row" in n else offset) + r_eff * (NODE_H + GAP_Y)
-            w = n.get("width", NODE_W)
-            h = n.get("height", NODE_H)
-            pos[n["id"]] = (x, y, w, h)
+            y = MARGIN_Y + (0 if "row" in n else offset) + r_eff * row_h
+            w, h = sizes[n["id"]]
+            pos[n["id"]] = (col_x[k] + (col_w[k] - w) / 2, y + (max_h - h) / 2, w, h)
     return pos
 
 
 # --------------------------------------------------------------------------
 # Architecture -> Excalidraw
 # --------------------------------------------------------------------------
-def node_label(n, c4=True):
+def node_label(n, t, c4=True):
     kind = n.get("kind", "service")
     parts = [n["label"]]
     tech = n.get("tech")
-    tlabel = n.get("typeLabel") or KINDS.get(kind, KINDS["service"])[3]
+    tlabel = n.get("typeLabel") or t["kinds"].get(kind, kind.title())
     if c4:
         parts.append(f"[{tlabel}{': ' + tech if tech else ''}]")
     elif tech:
@@ -234,23 +372,51 @@ def node_label(n, c4=True):
     return "\n".join(parts)
 
 
-def edge_anchor(a, b):
-    """Retorna ponto de saída em a e de entrada em b (bordas mais próximas)."""
+def edge_sides(a, b):
+    """Which side of a the edge leaves from and which side of b it enters."""
     ax, ay, aw, ah = a
     bx, by, bw, bh = b
-    acx, acy = ax + aw / 2, ay + ah / 2
-    bcx, bcy = bx + bw / 2, by + bh / 2
-    if bx >= ax + aw:            # b à direita
-        return (ax + aw, acy), (bx, bcy)
-    if bx + bw <= ax:            # b à esquerda
-        return (ax, acy), (bx + bw, bcy)
-    if by >= ay + ah:            # b abaixo
-        return (acx, ay + ah), (bcx, by)
-    return (acx, ay), (bcx, by + bh)  # b acima
+    if bx >= ax + aw:
+        return "R", "L"
+    if bx + bw <= ax:
+        return "L", "R"
+    if by >= ay + ah:
+        return "B", "T"
+    return "T", "B"
+
+
+def side_point(box, side, frac=0.5):
+    x, y, w, h = box
+    return {"R": (x + w, y + h * frac), "L": (x, y + h * frac),
+            "B": (x + w * frac, y + h), "T": (x + w * frac, y)}[side]
+
+
+def assign_ports(edges, pos):
+    """Spread edges that share a node side along that side, ordered by where the
+    other end is, so fan-outs don't start from one point and two-way pairs separate."""
+    groups = defaultdict(list)
+    for i, e in enumerate(edges):
+        if e["from"] not in pos or e["to"] not in pos or e["from"] == e["to"]:
+            continue
+        s_side, t_side = edge_sides(pos[e["from"]], pos[e["to"]])
+        groups[(e["from"], s_side)].append((i, "s", e["to"]))
+        groups[(e["to"], t_side)].append((i, "t", e["from"]))
+    ports = {}
+    for (nid, side), items in groups.items():
+        def key(it):
+            ox, oy, ow, oh = pos[it[2]]
+            return (oy + oh / 2) if side in "LR" else (ox + ow / 2)
+        items.sort(key=lambda it: (key(it), it[0], it[1]))
+        n = len(items)
+        lo, hi = (0.25, 0.75) if n > 1 else (0.5, 0.5)
+        for k, (i, end, _) in enumerate(items):
+            frac = 0.5 if n == 1 else lo + (hi - lo) * k / (n - 1)
+            ports[(i, end)] = side_point(pos[nid], side, frac)
+    return ports
 
 
 def _seg_hits_box(p, q, box, pad=8):
-    """Segmento p->q cruza o retângulo box (x,y,w,h) inflado por pad?"""
+    """Does segment p->q cross rectangle box (x, y, w, h) inflated by pad?"""
     x, y, w, h = box
     x0, y0, x1, y1 = x - pad, y - pad, x + w + pad, y + h + pad
     n = 40
@@ -263,16 +429,16 @@ def _seg_hits_box(p, q, box, pad=8):
 
 
 def _detour(a, b, pos, others, k):
-    """Tenta rotas em U por cima e por baixo; devolve ((sx,sy), pts) sem colisão."""
+    """Try U-shaped routes above and below; return ((sx, sy), pts) avoiding boxes."""
     ax, ay, aw, ah = a
     bx, by, bw, bh = b
     lo, hi = min(ax, bx), max(ax + aw, bx + bw)
     span = [p for p in pos.values() if p[0] + p[2] >= lo and p[0] <= hi]
     d = 10 if bx > ax else -10
     cands = []
-    yd = min(p[1] for p in span) - 45 - k * 22                   # por cima
+    yd = min(p[1] for p in span) - 45 - k * 22
     cands.append(((ax + aw / 2 + d, ay), (bx + bw / 2 - d, by), yd))
-    yd = max(p[1] + p[3] for p in span) + 45 + k * 22            # por baixo
+    yd = max(p[1] + p[3] for p in span) + 45 + k * 22
     cands.append(((ax + aw / 2 + d, ay + ah), (bx + bw / 2 - d, by + bh), yd))
     for (sx, sy), (tx, ty), yd in cands:
         abs_pts = [(sx, sy), (sx, yd), (tx, yd), (tx, ty)]
@@ -284,260 +450,408 @@ def _detour(a, b, pos, others, k):
     return (sx, sy), [[px - sx, py - sy] for px, py in abs_pts]
 
 
-def build_architecture(spec):
+def _boundary_rects(spec, pos):
+    """Rectangles for (possibly nested) boundaries, inner ones computed first."""
+    bmap = {b["id"]: b for b in spec.get("boundaries", [])}
+    depth = _boundary_depths(spec)
+    rects = {}
+    for bid in sorted(bmap, key=lambda b: -depth[b]):      # innermost first
+        boxes = [pos[n["id"]] for n in spec["nodes"] if n.get("boundary") == bid]
+        boxes += [rects[c] for c, b in bmap.items() if b.get("parent") == bid and c in rects]
+        if not boxes:
+            continue
+        x0 = min(b[0] for b in boxes) - BOUNDARY_PAD
+        y0 = min(b[1] for b in boxes) - BOUNDARY_PAD - BOUNDARY_HEADER
+        x1 = max(b[0] + b[2] for b in boxes) + BOUNDARY_PAD
+        y1 = max(b[1] + b[3] for b in boxes) + BOUNDARY_PAD
+        rects[bid] = (x0, y0, x1 - x0, y1 - y0)
+    return rects, depth
+
+
+def build_architecture(spec, t):
     els = []
-    pos = layout(spec)
+    pos = layout(spec, t)
     nodes = {n["id"]: n for n in spec["nodes"]}
     c4 = spec.get("c4Labels", True)
     bound_refs = defaultdict(list)
 
-    # Título + subtítulo (C4: título deve dizer tipo e escopo)
-    title = spec.get("title", "Diagrama")
+    title = spec.get("title", t["diagram"])
     els.append(_text("title", title, MARGIN_X, 30, size=32, align="left", valign="top"))
     meta = spec.get("subtitle", "")
     if meta:
         els.append(_text("subtitle", meta, MARGIN_X, 80, size=18, align="left",
                          valign="top", color="#495057"))
 
-    # Boundaries primeiro (ficam atrás)
-    for b in spec.get("boundaries", []):
-        members = [pos[i] for i, n in nodes.items() if n.get("boundary") == b["id"]]
-        if not members:
+    # Boundaries go first so they are painted behind; outer before inner
+    rects, depth = _boundary_rects(spec, pos)
+    for b in sorted(spec.get("boundaries", []), key=lambda b: depth.get(b["id"], 0)):
+        if b["id"] not in rects:
             continue
-        pad = 40
-        x0 = min(m[0] for m in members) - pad
-        y0 = min(m[1] for m in members) - pad - 30
-        x1 = max(m[0] + m[2] for m in members) + pad
-        y1 = max(m[1] + m[3] for m in members) + pad
+        x0, y0, w, h = rects[b["id"]]
         bid = f"boundary-{b['id']}"
-        els.append(_base(bid, "rectangle", x0, y0, x1 - x0, y1 - y0,
-                         strokeStyle="dashed", strokeColor=b.get("color", "#868e96"),
-                         strokeWidth=1, roundness={"type": 3}))
-        label = b["label"] + (f"\n[{b['type']}]" if b.get("type") else "")
+        color = b.get("color", "#868e96")
+        els.append(_base(bid, "rectangle", x0, y0, w, h, strokeStyle="dashed",
+                         strokeColor=color, strokeWidth=1, roundness={"type": 3}))
+        label = b["label"] + (f" [{b['type']}]" if b.get("type") else "")
         els.append(_text(f"{bid}-label", label, x0 + 12, y0 + 8, size=16,
-                         align="left", valign="top", color=b.get("color", "#495057")))
+                         align="left", valign="top", color="#495057"))
 
-    # Nós
+    # Nodes
     for nid, n in nodes.items():
         x, y, w, h = pos[nid]
-        shape, bg, sstyle, _ = KINDS.get(n.get("kind", "service"), KINDS["service"])
-        els.append(_base(nid, shape, x, y, w, h, backgroundColor=n.get("color", bg),
-                         strokeStyle=sstyle,
-                         roundness={"type": 3} if shape == "rectangle" else
-                         ({"type": 2} if shape != "ellipse" else None)))
-        label = node_label(n, c4)
+        shape, bg, sstyle = KINDS.get(n.get("kind", "service"), KINDS["service"])
+        bg = n.get("color", bg)
+        group = []
+        if shape == "cylinder":
+            group = [f"g-{nid}"]
+            els.append(_base(nid, "rectangle", x, y, w, h, backgroundColor=bg,
+                             strokeStyle=sstyle, groupIds=group))
+        else:
+            els.append(_base(nid, shape, x, y, w, h, backgroundColor=bg, strokeStyle=sstyle,
+                             roundness={"type": 3} if shape == "rectangle" else
+                             ({"type": 2} if shape == "diamond" else None)))
+        label = node_label(n, t, c4)
         tid = f"{nid}-text"
-        tw, th = _text_size(label, FONT_SIZE)
-        t = _text(tid, label, x + (w - tw) / 2, y + (h - th) / 2,
-                  size=n.get("fontSize", FONT_SIZE), container=nid)
-        els.append(t)
+        size = n.get("fontSize", FONT_SIZE)
+        tw, th = _text_size(label, size)
+        dy = 8 if shape == "cylinder" else 0
+        text_el = _text(tid, label, x + (w - tw) / 2, y + (h - th) / 2 + dy, size=size,
+                        container=nid)
+        text_el["groupIds"] = group
+        els.append(text_el)
         bound_refs[nid].append({"id": tid, "type": "text"})
+        if shape == "cylinder":   # lid drawn over the top edge -> reads as a cylinder
+            els.append(_base(f"{nid}-lid", "ellipse", x, y - 14, w, 28, backgroundColor=bg,
+                             strokeStyle=sstyle, groupIds=group))
 
-    # Arestas
+    # Edges
     detours = 0
-    for i, e in enumerate(spec.get("edges", [])):
+    all_edges = spec.get("edges", [])
+    ports = assign_ports(all_edges, pos)
+    for i, e in enumerate(all_edges):
         if e["from"] not in pos or e["to"] not in pos:
-            raise ValueError(f"Aresta {i} referencia nó inexistente: {e}")
+            raise ValueError(f"Edge {i} references an unknown node: {e}")
         if e["from"] == e["to"]:
-            raise ValueError(f"Aresta {i}: auto-relação não suportada em arquitetura; use uma nota")
+            raise ValueError(f"Edge {i}: self-relations are not supported in architecture "
+                             f"diagrams; use a note")
         style = e.get("style", "sync")
-        sstyle, head, _ = EDGE_STYLES.get(style, EDGE_STYLES["sync"])
-        (sx, sy), (tx, ty) = edge_anchor(pos[e["from"]], pos[e["to"]])
-        # ida e volta entre o mesmo par: separa as duas linhas
-        if any(o["from"] == e["to"] and o["to"] == e["from"] for o in spec.get("edges", [])):
-            off = 12 if e["from"] < e["to"] else -12
-            if abs(tx - sx) >= abs(ty - sy):
-                sy, ty = sy + off, ty + off
-            else:
-                sx, tx = sx + off, tx + off
+        sstyle, head = EDGE_STYLES.get(style, EDGE_STYLES["sync"])
+        (sx, sy), (tx, ty) = ports[(i, "s")], ports[(i, "t")]
         others = [p for k, p in pos.items() if k not in (e["from"], e["to"])]
         pts = [[0, 0], [tx - sx, ty - sy]]
         if any(_seg_hits_box((sx, sy), (tx, ty), b) for b in others):
-            route = _detour(pos[e["from"]], pos[e["to"]], pos, others, detours)
+            (sx, sy), pts = _detour(pos[e["from"]], pos[e["to"]], pos, others, detours)
             detours += 1
-            if route:
-                (sx, sy), pts = route
-        xs_ = [p[0] for p in pts]
-        ys_ = [p[1] for p in pts]
         aid = f"edge-{i}"
-        els.append(_base(
-            aid, "arrow", sx, sy, max(xs_) - min(xs_), max(ys_) - min(ys_),
-            strokeStyle=sstyle, roundness=None if len(pts) > 2 else {"type": 2},
-            points=pts, lastCommittedPoint=None,
+        els.append(_arrow(
+            aid, sx, sy, pts, strokeStyle=sstyle,
+            roundness=None if len(pts) > 2 else {"type": 2},
             startBinding={"elementId": e["from"], "focus": 0, "gap": 6},
             endBinding={"elementId": e["to"], "focus": 0, "gap": 6},
-            startArrowhead=None, endArrowhead=head, elbowed=False))
+            endArrowhead=head))
         bound_refs[e["from"]].append({"id": aid, "type": "arrow"})
         bound_refs[e["to"]].append({"id": aid, "type": "arrow"})
-        label = e.get("label", "")
-        if e.get("protocol"):
-            label = f"{label}\n[{e['protocol']}]" if label else f"[{e['protocol']}]"
-        if e.get("step") is not None:
-            label = f"{e['step']}. {label}"
+        label = _edge_label(e)
         if label:
             lid = f"{aid}-label"
-            lw, lh = _text_size(label, 15)
+            lw, lh = _text_size(label, EDGE_FONT)
             if len(pts) > 2:
                 mx, my = sx + (pts[1][0] + pts[2][0]) / 2, sy + pts[1][1]
             else:
                 mx, my = sx + pts[-1][0] / 2, sy + pts[-1][1] / 2
-            els.append(_text(lid, label, mx - lw / 2, my - lh / 2,
-                             size=15, container=aid))
+            els.append(_text(lid, label, mx - lw / 2, my - lh / 2, size=EDGE_FONT,
+                             container=aid))
             bound_refs[aid].append({"id": lid, "type": "text"})
 
-    # boundElements bidirecional
     for el in els:
         if el["id"] in bound_refs:
             el["boundElements"] = bound_refs[el["id"]]
 
-    # título/subtítulo acima de tudo (inclusive desvios de setas)
-    def _miny(el):
-        if el["type"] in ("arrow", "line"):
-            return el["y"] + min(pt[1] for pt in el["points"])
-        return el["y"]
-    body_top = min(_miny(el) for el in els if el["id"] not in ("title", "subtitle"))
+    # title above everything (including routed arrows and boundaries)
+    body_top = min(_min_y(el) for el in els if el["id"] not in ("title", "subtitle"))
     for el in els:
         if el["id"] == "title":
             el["y"] = body_top - (120 if meta else 80)
         elif el["id"] == "subtitle":
             el["y"] = body_top - 70
-    def _maxy(el):
-        if el["type"] in ("arrow", "line"):
-            return el["y"] + max(pt[1] for pt in el["points"])
-        return el["y"] + el["height"]
     if spec.get("legend", True):
-        els += build_legend(spec, pos, max(_maxy(el) for el in els))
+        kinds = list(dict.fromkeys(n.get("kind", "service") for n in spec["nodes"]))
+        styles = list(dict.fromkeys(e.get("style", "sync") for e in all_edges))
+        els += build_legend(t, kinds, styles, max(_max_y(el) for el in els))
     return els
 
 
-def build_legend(spec, pos, bottom=None):
-    used_kinds = []
-    for n in spec["nodes"]:
-        k = n.get("kind", "service")
-        if k not in used_kinds:
-            used_kinds.append(k)
-    used_styles = []
-    for e in spec.get("edges", []):
-        s = e.get("style", "sync")
-        if s not in used_styles:
-            used_styles.append(s)
-    max_y = bottom if bottom is not None else max(p[1] + p[3] for p in pos.values())
-    x0, y0 = MARGIN_X, max_y + 80
-    els = [_text("legend-title", "Legenda", x0, y0, size=20, align="left", valign="top")]
-    y = y0 + 40
-    for i, k in enumerate(used_kinds):
-        shape, bg, sstyle, label = KINDS.get(k, KINDS["service"])
+def _min_y(el):
+    if el["type"] in ("arrow", "line"):
+        return el["y"] + min(p[1] for p in el["points"])
+    return el["y"]
+
+
+def _max_y(el):
+    if el["type"] in ("arrow", "line"):
+        return el["y"] + max(p[1] for p in el["points"])
+    return el["y"] + el["height"]
+
+
+def build_legend(t, kinds, styles, bottom, extras=()):
+    x0, y0 = MARGIN_X, bottom + 80
+    els = [_text("legend-title", t["legend"], x0, y0, size=20, align="left", valign="top")]
+    y = y0 + 44
+    for i, k in enumerate(kinds):
+        shape, bg, sstyle = KINDS.get(k, KINDS["service"])
         col, row = i % 4, i // 4
-        lx, ly = x0 + col * 230, y + row * 50
-        els.append(_base(f"legend-k-{k}", shape, lx, ly, 40, 30, backgroundColor=bg,
-                         strokeStyle=sstyle,
-                         roundness={"type": 3} if shape == "rectangle" else None))
-        els.append(_text(f"legend-k-{k}-t", label, lx + 52, ly + 4, size=16,
+        lx, ly = x0 + col * 240, y + row * 52
+        if shape == "cylinder":
+            g = [f"g-legend-{k}"]
+            els.append(_base(f"legend-k-{k}", "rectangle", lx, ly + 4, 40, 28,
+                             backgroundColor=bg, strokeStyle=sstyle, groupIds=g))
+            els.append(_base(f"legend-k-{k}-lid", "ellipse", lx, ly - 2, 40, 12,
+                             backgroundColor=bg, strokeStyle=sstyle, groupIds=g))
+        else:
+            els.append(_base(f"legend-k-{k}", shape, lx, ly, 40, 30, backgroundColor=bg,
+                             strokeStyle=sstyle,
+                             roundness={"type": 3} if shape == "rectangle" else None))
+        els.append(_text(f"legend-k-{k}-t", t["kinds"].get(k, k), lx + 52, ly + 4, size=16,
                          align="left", valign="top"))
-    y += ((len(used_kinds) + 3) // 4) * 50 + 10
-    for j, s in enumerate(used_styles):
-        sstyle, head, label = EDGE_STYLES.get(s, EDGE_STYLES["sync"])
+    y += ((len(kinds) + 3) // 4) * 52 + 10
+    for j, s in enumerate(styles):
+        sstyle, head = EDGE_STYLES.get(s, EDGE_STYLES["sync"])
         ly = y + j * 36
-        els.append(_base(f"legend-e-{s}", "arrow", x0, ly + 10, 70, 0,
-                         strokeStyle=sstyle, points=[[0, 0], [70, 0]],
-                         startBinding=None, endBinding=None, startArrowhead=None,
-                         endArrowhead=head, roundness={"type": 2},
-                         lastCommittedPoint=None, elbowed=False))
-        els.append(_text(f"legend-e-{s}-t", label, x0 + 85, ly, size=16,
+        els.append(_arrow(f"legend-e-{s}", x0, ly + 10, [[0, 0], [70, 0]],
+                          strokeStyle=sstyle, endArrowhead=head, roundness={"type": 2}))
+        els.append(_text(f"legend-e-{s}-t", t["edges"][s], x0 + 85, ly, size=16,
                          align="left", valign="top"))
+    y += len(styles) * 36
+    for j, (eid, make, label) in enumerate(extras):
+        ly = y + j * 36
+        els += make(x0, ly)
+        els.append(_text(f"{eid}-t", label, x0 + 85, ly, size=16, align="left", valign="top"))
     return els
 
 
 # --------------------------------------------------------------------------
 # Sequence -> Excalidraw
 # --------------------------------------------------------------------------
-def build_sequence(spec):
+FRAGMENTS = ("alt", "opt", "loop", "par", "critical", "break")
+
+
+def _flatten(items, depth=0, out=None, frames=None):
+    """Turn nested messages/fragments into rows.
+    Row kinds: ("msg", m), ("note", m), ("open", frag, depth), ("else", label, frag), ("close", frag)."""
+    out = [] if out is None else out
+    frames = [] if frames is None else frames
+    for m in items:
+        if m.get("fragment"):
+            if m["fragment"] not in FRAGMENTS:
+                raise ValueError(f"Unknown fragment {m['fragment']!r}; use one of {FRAGMENTS}")
+            frag = {"spec": m, "depth": depth, "rows": []}
+            frames.append(frag)
+            out.append(("open", frag))
+            _flatten(m.get("messages", []), depth + 1, out, frames)
+            for alt in m.get("else", []):
+                out.append(("else", alt.get("label", ""), frag))
+                _flatten(alt.get("messages", []), depth + 1, out, frames)
+            out.append(("close", frag))
+        elif m.get("note"):
+            out.append(("note", m))
+        else:
+            out.append(("msg", m))
+    return out, frames
+
+
+def _participants_in(m, acc):
+    if m.get("fragment"):
+        for x in m.get("messages", []):
+            _participants_in(x, acc)
+        for alt in m.get("else", []):
+            for x in alt.get("messages", []):
+                _participants_in(x, acc)
+    elif m.get("note"):
+        acc.add(m.get("over"))
+    else:
+        acc.update([m["from"], m["to"]])
+    return acc
+
+
+def _activations(rows):
+    """Activation intervals: a sync call A->B keeps B active until B's last return to A
+    before A calls B again (so alt/else branches with several returns stay covered)."""
+    msgs = [(i, r[1]) for i, r in enumerate(rows) if r[0] == "msg"]
+    acts, used = [], set()
+    for k, (i, m) in enumerate(msgs):
+        if m.get("style", "sync") != "sync" or m["from"] == m["to"]:
+            continue
+        end = None
+        for j, m2 in msgs[k + 1:]:
+            if (m2.get("style", "sync") == "sync" and m2["from"] == m["from"]
+                    and m2["to"] == m["to"]):
+                break
+            if (j not in used and m2.get("style") == "return"
+                    and m2["from"] == m["to"] and m2["to"] == m["from"]):
+                end = j
+        if end is not None:
+            used.update(j for j, m2 in msgs[k + 1:] if j <= end and m2.get("style") == "return"
+                        and m2["from"] == m["to"] and m2["to"] == m["from"])
+        acts.append((m["to"], i, end, m))
+    return acts
+
+
+def build_sequence(spec, t):
     els = []
     parts = spec["participants"]
-    msgs = spec["messages"]
-    col_w, box_w, box_h = 260, 200, 70
+    col_w, box_w, box_h = 270, 200, 70
     top = MARGIN_Y
-    step_h = 70
-    els.append(_text("title", spec.get("title", "Diagrama de sequência"), MARGIN_X, 30,
-                     size=32, align="left", valign="top"))
+    step_h, frame_h = 62, 44
+    els.append(_text("title", spec.get("title", t["sequence"]), MARGIN_X, 30, size=32,
+                     align="left", valign="top"))
     if spec.get("subtitle"):
-        els.append(_text("subtitle", spec["subtitle"], MARGIN_X, 80, size=18,
-                         align="left", valign="top", color="#495057"))
-    xs = {}
-    life_end = top + box_h + 40 + len(msgs) * step_h + 40
-    for i, p in enumerate(parts):
-        cx = MARGIN_X + i * col_w + box_w / 2
-        xs[p["id"]] = cx
-        shape, bg, sstyle, tl = KINDS.get(p.get("kind", "service"), KINDS["service"])
+        els.append(_text("subtitle", spec["subtitle"], MARGIN_X, 80, size=18, align="left",
+                         valign="top", color="#495057"))
+    pid = [p["id"] for p in parts]
+    rows, frames = _flatten(spec["messages"])
+    for r in rows:
+        if r[0] == "msg":
+            for k in ("from", "to"):
+                if r[1][k] not in pid:
+                    raise ValueError(f"Message references unknown participant {r[1][k]!r}")
+
+    # vertical position of each row
+    ys, y = [], top + box_h + 64
+    for r in rows:
+        ys.append(y)
+        y += {"msg": step_h, "note": step_h, "open": frame_h, "else": frame_h,
+              "close": 26}[r[0]]
+    life_end = y + 30
+    xs = {p["id"]: MARGIN_X + i * col_w + box_w / 2 for i, p in enumerate(parts)}
+
+    for p in parts:
+        cx = xs[p["id"]]
+        shape, bg, sstyle = KINDS.get(p.get("kind", "service"), KINDS["service"])
+        shape = "rectangle" if shape == "cylinder" else shape
         bid = f"p-{p['id']}"
         label = p["label"] + (f"\n[{p['tech']}]" if p.get("tech") else "")
         tw, th = _text_size(label, 16)
-        els.append(_base(bid, shape, cx - box_w / 2, top, box_w, box_h,
-                         backgroundColor=bg, strokeStyle=sstyle,
+        els.append(_base(bid, shape, cx - box_w / 2, top, box_w, box_h, backgroundColor=bg,
+                         strokeStyle=sstyle,
                          roundness={"type": 3} if shape == "rectangle" else None,
                          boundElements=[{"id": bid + "-t", "type": "text"}]))
-        els.append(_text(bid + "-t", label, cx - tw / 2, top + (box_h - th) / 2,
-                         size=16, container=bid))
-        els.append(_base(f"life-{p['id']}", "line", cx, top + box_h, 0,
-                         life_end - top - box_h, strokeStyle="dashed",
-                         strokeColor="#868e96", strokeWidth=1,
-                         points=[[0, 0], [0, life_end - top - box_h]],
-                         lastCommittedPoint=None, startBinding=None, endBinding=None,
-                         startArrowhead=None, endArrowhead=None))
-    y = top + box_h + 50
+        els.append(_text(bid + "-t", label, cx - tw / 2, top + (box_h - th) / 2, size=16,
+                         container=bid))
+        els.append(_base(f"life-{p['id']}", "line", cx, top + box_h, 0, life_end - top - box_h,
+                         strokeStyle="dashed", strokeColor="#868e96", strokeWidth=1,
+                         points=[[0, 0], [0, life_end - top - box_h]], lastCommittedPoint=None,
+                         startBinding=None, endBinding=None, startArrowhead=None,
+                         endArrowhead=None))
+
+    # fragments (frames), drawn behind messages; their tags go on top later
+    tags = []
+
+    def tag_box(eid, text, x, y):
+        tw, th = _text_size(text, 14)
+        box = _base(eid, "rectangle", x, y, tw + 16, th + 8, backgroundColor="#ffffff",
+                    strokeColor="#495057", strokeWidth=1, roughness=0,
+                    boundElements=[{"id": eid + "-t", "type": "text"}])
+        txt = _text(eid + "-t", text, x + 8, y + 4, size=14, container=eid,
+                    color="#495057", font=3)
+        return [box, txt]
+    open_at = {}
+    else_at = defaultdict(list)
+    for i, r in enumerate(rows):
+        if r[0] == "open":
+            open_at[id(r[1])] = i
+        elif r[0] == "else":
+            else_at[id(r[2])].append((i, r[1]))
+        elif r[0] == "close":
+            frag = r[1]
+            s = frag["spec"]
+            who = _participants_in(s, set()) - {None}
+            xs_in = [xs[w] for w in who if w in xs] or list(xs.values())
+            inset = 18 * frag["depth"]
+            x0 = min(xs_in) - box_w / 2 + 10 + inset
+            x1 = max(xs_in) + box_w / 2 - 10 - inset
+            y0 = ys[open_at[id(frag)]] - 8
+            y1 = ys[i] + 10
+            fid = f"frag-{len([e for e in els if e['id'].startswith('frag-') and e['type'] == 'rectangle'])}"
+            els.append(_base(fid, "rectangle", x0, y0, x1 - x0, y1 - y0, strokeColor="#495057",
+                             strokeWidth=1, roundness=None))
+            tag = s["fragment"] + (f" [{s['label']}]" if s.get("label") else "")
+            tags += tag_box(f"{fid}-tag", tag, x0, y0)
+            for j, (row_i, lab) in enumerate(else_at.get(id(frag), [])):
+                ly = ys[row_i] + 4
+                els.append(_base(f"{fid}-else-{j}", "line", x0, ly, x1 - x0, 0,
+                                 strokeStyle="dashed", strokeColor="#495057", strokeWidth=1,
+                                 points=[[0, 0], [x1 - x0, 0]], lastCommittedPoint=None,
+                                 startBinding=None, endBinding=None, startArrowhead=None,
+                                 endArrowhead=None))
+                word = "and" if s["fragment"] == "par" else "else"
+                tags += tag_box(f"{fid}-else-{j}-tag",
+                                f"{word} [{lab}]" if lab else word, x0, ly)
+
+    # activation bars
+    acts = _activations(rows)
+    bars = defaultdict(list)          # participant -> [(y0, y1)]
+    for k, (who, i, end, _) in enumerate(acts):
+        y0 = ys[i] - 4
+        y1 = ys[end] + 4 if end is not None else ys[i] + 34
+        bars[who].append((y0, y1))
+        els.append(_base(f"act-{k}", "rectangle", xs[who] - 7, y0, 14, y1 - y0,
+                         backgroundColor="#ffffff", strokeWidth=1, roughness=0))
+
+    els += tags
+
+    def active(who, yy):
+        return any(a <= yy <= b for a, b in bars.get(who, []))
+
     n = 0
-    for i, m in enumerate(msgs):
-        if m.get("note"):
-            nx = xs[m.get("over", parts[0]["id"])]
+    for i, r in enumerate(rows):
+        y = ys[i]
+        if r[0] == "note":
+            m = r[1]
+            nx = xs.get(m.get("over"), xs[pid[0]])
             tw, th = _text_size(m["note"], 14)
-            els.append(_base(f"note-{i}", "rectangle", nx - tw / 2 - 10, y - 10,
-                             tw + 20, th + 14, backgroundColor="#fff9db",
-                             strokeStyle="dotted", strokeWidth=1))
-            els.append(_text(f"note-{i}-t", m["note"], nx - tw / 2, y - 3, size=14))
-            y += step_h
+            els.append(_base(f"note-{i}", "rectangle", nx - tw / 2 - 10, y - 14, tw + 20,
+                             th + 14, backgroundColor="#fff9db", strokeStyle="dotted",
+                             strokeWidth=1))
+            els.append(_text(f"note-{i}-t", m["note"], nx - tw / 2, y - 7, size=14))
             continue
+        if r[0] != "msg":
+            continue
+        m = r[1]
         n += 1
         style = m.get("style", "sync")
-        sstyle, head, _ = EDGE_STYLES.get(style, EDGE_STYLES["sync"])
+        sstyle, head = EDGE_STYLES.get(style, EDGE_STYLES["sync"])
         x1, x2 = xs[m["from"]], xs[m["to"]]
         aid = f"msg-{i}"
         label = f"{n}. {m['label']}" if spec.get("autonumber", True) else m["label"]
-        if x1 == x2:  # self call
+        if x1 == x2:
             pts = [[0, 0], [60, 0], [60, 30], [0, 30]]
-            w, h = 60, 30
+            sx = x1 + (7 if active(m["from"], y) else 0)
         else:
-            pts = [[0, 0], [x2 - x1, 0]]
-            w, h = abs(x2 - x1), 0
-        lid = aid + "-label"
-        els.append(_base(aid, "arrow", x1, y, w, h, strokeStyle=sstyle,
-                         points=pts, lastCommittedPoint=None, startBinding=None,
-                         endBinding=None, startArrowhead=None,
-                         endArrowhead=("arrow" if style == "async" else head),
-                         roundness=None, elbowed=False,
-                         boundElements=[{"id": lid, "type": "text"}]))
-        tw, th = _text_size(label, 15)
-        mid = (x1 + x2) / 2 if x1 != x2 else x1 + 70
-        els.append(_text(lid, label, mid - tw / 2, y - th - 2, size=15, container=aid))
-        y += step_h
+            d = 1 if x2 > x1 else -1
+            sx = x1 + d * (7 if active(m["from"], y) else 0)
+            ex = x2 - d * (7 if active(m["to"], y) else 0)
+            pts = [[0, 0], [ex - sx, 0]]
+        els.append(_arrow(aid, sx, y, pts, strokeStyle=sstyle, endArrowhead=head,
+                          roundness=None, groupIds=[f"g-{aid}"]))
+        tw, th = _text_size(label, EDGE_FONT)
+        mid = (x1 + x2) / 2 if x1 != x2 else x1 + 70 + tw / 2
+        lab = _text(aid + "-label", label, mid - tw / 2, y - th - 4, size=EDGE_FONT)
+        lab["groupIds"] = [f"g-{aid}"]     # grouped: label moves with its arrow
+        els.append(lab)
+
     if spec.get("legend", True):
-        styles = []
-        for m in msgs:
-            s = m.get("style", "sync")
-            if not m.get("note") and s not in styles:
-                styles.append(s)
-        ly = life_end + 50
-        els.append(_text("legend-title", "Legenda", MARGIN_X, ly, size=20,
-                         align="left", valign="top"))
-        for j, s in enumerate(styles):
-            sstyle, head, label = EDGE_STYLES[s]
-            yy = ly + 40 + j * 36
-            els.append(_base(f"legend-e-{s}", "arrow", MARGIN_X, yy + 10, 70, 0,
-                             strokeStyle=sstyle, points=[[0, 0], [70, 0]],
-                             startBinding=None, endBinding=None, startArrowhead=None,
-                             endArrowhead=head, roundness=None,
-                             lastCommittedPoint=None, elbowed=False))
-            els.append(_text(f"legend-e-{s}-t", label, MARGIN_X + 85, yy, size=16,
-                             align="left", valign="top"))
+        styles = list(dict.fromkeys(r[1].get("style", "sync") for r in rows if r[0] == "msg"))
+        extras = []
+        if acts:
+            extras.append(("legend-act", lambda x, y: [
+                _base("legend-act", "rectangle", x + 28, y - 2, 14, 28,
+                      backgroundColor="#ffffff", strokeWidth=1, roughness=0)],
+                t["activation"]))
+        if frames:
+            extras.append(("legend-frag", lambda x, y: [
+                _base("legend-frag", "rectangle", x, y, 70, 24, strokeColor="#495057",
+                      strokeWidth=1)], t["fragment"]))
+        els += build_legend(t, [], styles, life_end, extras)
     return els
 
 
@@ -563,13 +877,14 @@ MM_SHAPES = {
 }
 
 
-def to_mermaid_architecture(spec):
+def to_mermaid_architecture(spec, t):
     direction = spec.get("direction", "LR")
-    out = ["---", f"title: {_yaml_str(spec.get('title', 'Diagrama'))}", "---",
+    out = ["---", f"title: {_yaml_str(spec.get('title', t['diagram']))}", "---",
            f"flowchart {direction}"]
     nodes = spec["nodes"]
+    bmap = {b["id"]: b for b in spec.get("boundaries", [])}
 
-    def node_line(n, indent="    "):
+    def node_line(n, indent):
         o, c = MM_SHAPES.get(n.get("kind"), ('["', '"]'))
         label = f"<b>{n['label']}</b>"
         if n.get("tech"):
@@ -578,30 +893,30 @@ def to_mermaid_architecture(spec):
             label += f"<br/><i>{n['desc']}</i>"
         return f"{indent}{_mm_id(n['id'])}{o}{_mm_txt(label)}{c}"
 
-    in_b = defaultdict(list)
-    for n in nodes:
-        in_b[n.get("boundary")].append(n)
-    for n in in_b.get(None, []):
-        out.append(node_line(n))
-    for b in spec.get("boundaries", []):
-        out.append(f'    subgraph {_mm_id("b_" + b["id"])}["{_mm_txt(b["label"])}"]')
-        for n in in_b.get(b["id"], []):
-            out.append(node_line(n, "        "))
-        out.append("    end")
+    def emit(bid, depth):
+        ind = "    " * (depth + 1)
+        for n in nodes:
+            if n.get("boundary") == bid:
+                out.append(node_line(n, ind))
+        for cid, b in bmap.items():
+            parent = b.get("parent") if b.get("parent") in bmap else None
+            if parent == bid:
+                out.append(f'{ind}subgraph {_mm_id("b_" + cid)}["{_mm_txt(b["label"])}"]')
+                emit(cid, depth + 1)
+                out.append(f"{ind}end")
+    emit(None, 0)
+    for n in nodes:   # nodes pointing at an unknown boundary
+        if n.get("boundary") and n["boundary"] not in bmap:
+            out.append(node_line(n, "    "))
     for e in spec.get("edges", []):
-        style = e.get("style", "sync")
-        arrow = {"sync": "-->", "async": "-.->", "return": "-.->", "data": "==>"}[style]
-        label = e.get("label", "")
-        if e.get("protocol"):
-            label += f" [{e['protocol']}]"
-        if e.get("step") is not None:
-            label = f"{e['step']}. {label}"
-        lab = f'|"{_mm_txt(label.strip())}"|' if label.strip() else ""
+        arrow = {"sync": "-->", "async": "-.->", "return": "-.->", "data": "==>"}[
+            e.get("style", "sync")]
+        label = _edge_label(e).replace("\n", " ").strip()
+        lab = f'|"{_mm_txt(label)}"|' if label else ""
         out.append(f"    {_mm_id(e['from'])} {arrow}{lab} {_mm_id(e['to'])}")
-    # classDefs por papel (ignorado por alguns renderers, ex.: FigJam pode remover)
-    used = sorted({n.get("kind", "service") for n in nodes})
-    for k in used:
-        _, bg, sstyle, _ = KINDS.get(k, KINDS["service"])
+    used = list(dict.fromkeys(n.get("kind", "service") for n in nodes))
+    for k in used:   # classDefs by role (some renderers, e.g. FigJam, may drop them)
+        _, bg, sstyle = KINDS.get(k, KINDS["service"])
         dash = ",stroke-dasharray:5 5" if sstyle == "dashed" else ""
         out.append(f"    classDef {k} fill:{bg},stroke:{STROKE},color:#000{dash}")
     for k in used:
@@ -610,29 +925,48 @@ def to_mermaid_architecture(spec):
     return "\n".join(out) + "\n"
 
 
-def to_mermaid_sequence(spec):
-    out = ["sequenceDiagram"]
+def to_mermaid_sequence(spec, t):
+    out = []
     if spec.get("title"):
-        out.insert(0, f"---\ntitle: {_yaml_str(spec['title'])}\n---")
+        out += ["---", f"title: {_yaml_str(spec['title'])}", "---"]
+    out.append("sequenceDiagram")
     if spec.get("autonumber", True):
         out.append("    autonumber")
     for p in spec["participants"]:
         kw = "actor" if p.get("kind") == "person" else "participant"
         label = p["label"] + (f" ({p['tech']})" if p.get("tech") else "")
         out.append(f"    {kw} {_mm_id(p['id'])} as {label}")
-    for m in spec["messages"]:
-        if m.get("note"):
-            out.append(f"    Note over {_mm_id(m.get('over', spec['participants'][0]['id']))}: "
-                       f"{m['note']}")
-            continue
-        arrow = {"sync": "->>", "async": "-)", "return": "-->>", "data": "->>"}[
-            m.get("style", "sync")]
-        out.append(f"    {_mm_id(m['from'])}{arrow}{_mm_id(m['to'])}: {m['label']}")
+    rows, _ = _flatten(spec["messages"])
+    acts = _activations(rows)
+    opens = {i for _, i, end, _ in acts if end is not None}
+    closes = {end for _, _, end, _ in acts if end is not None}
+    depth = 1
+    for i, r in enumerate(rows):
+        ind = "    " * depth
+        if r[0] == "open":
+            s = r[1]["spec"]
+            out.append(f"{ind}{s['fragment']} {s.get('label', '')}".rstrip())
+            depth += 1
+        elif r[0] == "else":
+            word = "and" if r[2]["spec"]["fragment"] == "par" else "else"
+            out.append(f"{'    ' * (depth - 1)}{word} {r[1]}".rstrip())
+        elif r[0] == "close":
+            depth -= 1
+            out.append(f"{'    ' * depth}end")
+        elif r[0] == "note":
+            over = r[1].get("over", spec["participants"][0]["id"])
+            out.append(f"{ind}Note over {_mm_id(over)}: {r[1]['note']}")
+        else:
+            m = r[1]
+            arrow = {"sync": "->>", "async": "-)", "return": "-->>", "data": "->>"}[
+                m.get("style", "sync")]
+            mark = "+" if i in opens else ("-" if i in closes else "")
+            out.append(f"{ind}{_mm_id(m['from'])}{arrow}{mark}{_mm_id(m['to'])}: {m['label']}")
     return "\n".join(out) + "\n"
 
 
 # --------------------------------------------------------------------------
-# Validação
+# Validation
 # --------------------------------------------------------------------------
 def validate(doc):
     errs = []
@@ -642,29 +976,30 @@ def validate(doc):
     ids = [e["id"] for e in els]
     dup = {i for i in ids if ids.count(i) > 1}
     if dup:
-        errs.append(f"ids duplicados: {sorted(dup)}")
+        errs.append(f"duplicate ids: {sorted(dup)}")
     by_id = {e["id"]: e for e in els}
     for e in els:
-        if e.get("containerId") and e["containerId"] not in by_id:
-            errs.append(f"{e['id']}: containerId inexistente {e['containerId']}")
         if e.get("containerId"):
-            c = by_id.get(e["containerId"], {})
-            refs = [b["id"] for b in (c.get("boundElements") or [])]
-            if e["id"] not in refs:
-                errs.append(f"{e['id']}: container {e['containerId']} não lista o texto em boundElements")
+            c = by_id.get(e["containerId"])
+            if not c:
+                errs.append(f"{e['id']}: unknown containerId {e['containerId']}")
+            elif e["id"] not in [b["id"] for b in (c.get("boundElements") or [])]:
+                errs.append(f"{e['id']}: container {e['containerId']} does not list it "
+                            f"in boundElements")
         for k in ("startBinding", "endBinding"):
             b = e.get(k)
             if b:
-                t = by_id.get(b["elementId"])
-                if not t:
-                    errs.append(f"{e['id']}: {k} aponta para inexistente")
-                elif e["id"] not in [x["id"] for x in (t.get("boundElements") or [])]:
-                    errs.append(f"{e['id']}: {b['elementId']} não lista a seta em boundElements")
+                tgt = by_id.get(b["elementId"])
+                if not tgt:
+                    errs.append(f"{e['id']}: {k} points to an unknown element")
+                elif e["id"] not in [x["id"] for x in (tgt.get("boundElements") or [])]:
+                    errs.append(f"{e['id']}: {b['elementId']} does not list the arrow in "
+                                f"boundElements")
         for b in e.get("boundElements") or []:
             if b["id"] not in by_id:
-                errs.append(f"{e['id']}: boundElements referencia inexistente {b['id']}")
+                errs.append(f"{e['id']}: boundElements references unknown {b['id']}")
         if e["type"] in ("arrow", "line") and len(e.get("points", [])) < 2:
-            errs.append(f"{e['id']}: seta/linha com menos de 2 pontos")
+            errs.append(f"{e['id']}: arrow/line with fewer than 2 points")
     return errs
 
 
@@ -681,37 +1016,46 @@ def main():
     ap.add_argument("spec", nargs="?")
     ap.add_argument("-o", "--out", default="diagram")
     ap.add_argument("--only", choices=["excalidraw", "mermaid"])
+    ap.add_argument("--lang", help="en (default) or pt-BR; overrides the spec's \"lang\"")
     ap.add_argument("--validate", metavar="FILE")
     ap.add_argument("--seed", type=int, default=42)
     a = ap.parse_args()
     random.seed(a.seed)
 
     if a.validate:
-        errs = validate(json.load(open(a.validate, encoding="utf-8")))
+        with open(a.validate, encoding="utf-8") as f:
+            errs = validate(json.load(f))
         print("OK" if not errs else "\n".join(errs))
         sys.exit(1 if errs else 0)
     if not a.spec:
-        ap.error("informe a spec JSON")
+        ap.error("pass a JSON spec")
 
-    spec = json.load(open(a.spec, encoding="utf-8"))
+    with open(a.spec, encoding="utf-8") as f:
+        spec = json.load(f)
+    t = tr(a.lang or spec.get("lang"))
     is_seq = spec.get("type") == "sequence"
     written = []
-    if a.only in (None, "excalidraw"):
-        els = build_sequence(spec) if is_seq else build_architecture(spec)
-        doc = wrap_doc(els)
-        errs = validate(doc)
-        if errs:
-            print("ERROS de validação:\n" + "\n".join(errs), file=sys.stderr)
-            sys.exit(1)
-        p = a.out + ".excalidraw"
-        json.dump(doc, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-        written.append(p)
-    if a.only in (None, "mermaid"):
-        mm = to_mermaid_sequence(spec) if is_seq else to_mermaid_architecture(spec)
-        p = a.out + ".mmd"
-        open(p, "w", encoding="utf-8").write(mm)
-        written.append(p)
-    print("Gerado: " + ", ".join(written))
+    try:
+        if a.only in (None, "excalidraw"):
+            doc = wrap_doc(build_sequence(spec, t) if is_seq else build_architecture(spec, t))
+            errs = validate(doc)
+            if errs:
+                print("Validation errors:\n" + "\n".join(errs), file=sys.stderr)
+                sys.exit(1)
+            p = a.out + ".excalidraw"
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(doc, f, ensure_ascii=False, indent=2)
+            written.append(p)
+        if a.only in (None, "mermaid"):
+            mm = to_mermaid_sequence(spec, t) if is_seq else to_mermaid_architecture(spec, t)
+            p = a.out + ".mmd"
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(mm)
+            written.append(p)
+    except (KeyError, ValueError) as ex:
+        print(f"Spec error: {ex}", file=sys.stderr)
+        sys.exit(2)
+    print("Wrote: " + ", ".join(written))
 
 
 if __name__ == "__main__":

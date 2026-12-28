@@ -1,14 +1,16 @@
-import json
-doc = json.load(open("arch.excalidraw")); els = doc["elements"]
+import json, os
+LANG = os.environ.get("DEMO_LANG", "en")
+SUFFIX = "" if LANG == "en" else f".{LANG}"
+doc = json.load(open(f"arch{SUFFIX}.excalidraw")); els = doc["elements"]
 ids = [e["id"] for e in els]; by = {e["id"]: e for e in els}
-spec = json.load(open("../../system-design-diagram/assets/example-architecture.json"))
+spec = json.load(open(f"../../system-design-diagram/assets/example-architecture{SUFFIX}.json"))
 steps = [["title","subtitle"]]
 steps.append([i for i in ids if i.startswith("boundary-")])
 order = sorted(spec["nodes"], key=lambda n:(n.get("layer",0), n.get("row",0)))
 edges = spec["edges"]
 done=set()
 for n in order:
-    steps.append([n["id"], n["id"]+"-text"]); done.add(n["id"])
+    steps.append([i for i in (n["id"], n["id"]+"-text", n["id"]+"-lid") if i in by]); done.add(n["id"])
     for i,e in enumerate(edges):
         if e["from"] in done and e["to"] in done and f"edge-{i}" not in sum(steps,[]):
             steps[-1] += [f"edge-{i}"] + ([f"edge-{i}-label"] if f"edge-{i}-label" in by else [])
@@ -26,5 +28,5 @@ foc=[]
 for s in steps:
     bs=[bbox(i) for i in s]
     foc.append([min(b[0] for b in bs)-minx+10, min(b[1] for b in bs)-miny+10, max(b[2] for b in bs)-minx+10, max(b[3] for b in bs)-miny+10])
-json.dump({"steps":steps,"focus":foc}, open("steps.json","w"))
+json.dump({"steps":steps,"focus":foc}, open(f"steps{SUFFIX}.json","w"))
 print(len(steps), [len(s) for s in steps])

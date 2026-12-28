@@ -8,7 +8,7 @@ An Agent Skill (`SKILL.md` format) that turns an architecture idea, described in
 
 Built for people who have the solution in their head but don't want to spend time pushing boxes around: back-end developers, architects, and anyone preparing for a system design interview.
 
-> The skill answers in the user's language. The demo above is in Portuguese, and English prompts produce English diagrams.
+> The skill answers in the user's language. Diagrams come out in English or Brazilian Portuguese, legend included (`"lang": "en" | "pt-BR"`).
 
 ## What it does
 
@@ -38,7 +38,7 @@ Built for people who have the solution in their head but don't want to spend tim
 | Enterprise Integration Patterns | Messaging vocabulary (DLQ, pub/sub, competing consumers…) |
 | AWS, Azure and Google Cloud | Rules for using official icons |
 
-Details live in [`system-design-diagram/references/`](system-design-diagram/references). The reference files are written in Portuguese.
+Details live in [`system-design-diagram/references/`](system-design-diagram/references).
 
 ## Repository layout
 
@@ -54,7 +54,7 @@ system-design-diagram/        ← the skill (copy this folder)
 │   └── spec-format.md        ← generator JSON spec
 ├── scripts/diagram_gen.py    ← JSON spec → .excalidraw + .mmd
 └── assets/                   ← example specs and outputs
-examples/                     ← more specs
+examples/                     ← more specs (URL shortener, multi-AZ deployment)
 docs/                         ← demo GIF and the script that builds it
 tests/                        ← generator tests
 ```
@@ -107,16 +107,29 @@ Full reference: [`spec-format.md`](system-design-diagram/references/spec-format.
 
 What the generator handles for you:
 - lays out layers from left to right, including when the flow has cycles;
-- orders nodes to reduce arrow crossings;
-- routes arrows around boxes instead of through them;
+- orders nodes to reduce arrow crossings and widens gaps to fit long labels;
+- grows boxes to fit their text, and draws databases and object storage as cylinders;
+- spreads arrows that share a side of a box, and routes arrows around boxes instead of through them;
+- nests boundaries (Region > VPC > AZ) with `"parent"`;
 - binds arrows and labels to their boxes, so they follow when you move things in Excalidraw;
-- builds a legend with only the shapes and line styles the diagram actually uses.
+- builds a legend with only the shapes and line styles the diagram actually uses, in English or Portuguese.
 
-The legend text is currently in Portuguese.
+Sequence diagrams get UML fragments (`alt`, `opt`, `loop`, `par`, `critical`, `break`) and activation bars, which are worked out from each sync call and its return. The same spec also produces Mermaid, with matching `+`/`-` activations.
+
+## Examples
+
+| Spec | What it shows |
+|---|---|
+| [`assets/example-architecture.json`](system-design-diagram/assets/example-architecture.json) | Container diagram (C4 L2) of an order system |
+| [`assets/example-sequence.json`](system-design-diagram/assets/example-sequence.json) | Order creation with a retry `loop` and an approved/declined `alt` |
+| [`examples/deployment-multi-az.json`](examples/deployment-multi-az.json) | Deployment across two AZs inside a VPC inside a region |
+| [`examples/url-shortener.json`](examples/url-shortener.json) | Classic interview design: read/write split, cache, click analytics |
+
+Each `assets` spec also has a Brazilian Portuguese version (`*.pt-BR.json`).
 
 ## Demo
 
-The GIF above comes from the generator's own output, rendered with the Excalidraw engine. To rebuild it after changing the skill (requires Node, Python with Playwright, Google Chrome and ffmpeg):
+The GIF above comes from the generator's own output, rendered with the Excalidraw engine. There's a Portuguese version too ([`docs/demo.pt-BR.gif`](docs/demo.pt-BR.gif)). To rebuild both after changing the skill (requires Node, Python with Playwright, Google Chrome and ffmpeg):
 
 ```bash
 docs/demo/build.sh

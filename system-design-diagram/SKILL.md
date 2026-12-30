@@ -69,6 +69,7 @@ See `references/formats.md`. Connector tools are named `Server:tool` below; some
    - Sequence specs support `alt` / `opt` / `loop` / `par` / `critical` / `break` fragments; activation bars are drawn automatically from sync calls and their returns.
    - Arrows are right-angled (Excalidraw elbow arrows) by default; `"arrows": "straight"` for diagonal lines.
    - `"palette": "high-contrast"` for slides/projectors, or a path to a brand palette JSON.
+   - Official icons only when the user asks for them: `--library <file>.excalidrawlib` puts the AWS/Azure/GCP icon on each box, and `--icons logos` adds a Mermaid architecture diagram with icons. See "Official icons" in `references/formats.md` for which library to download and where icons render.
 4. **Target is documentation in a repo** → Mermaid in a code block (or C4-PlantUML / Structurizr if the repo already uses them).
 
 Types the generator doesn't cover (ERD, state, decision flowcharts, native C4): write Mermaid directly, using the examples in `diagram-catalog.md` and `formats.md`.

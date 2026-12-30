@@ -47,6 +47,8 @@ A spec describes the diagram. The generator handles layout, colors, legend, bind
 | `arrows` | `"elbow"` (default): right-angled Excalidraw elbow arrows, each in its own lane between columns. `"straight"`: diagonal lines |
 | `palette` | `"default"`, `"high-contrast"`, or a path (relative to the spec) to a palette JSON. `--palette` overrides it. See "Palettes" below |
 | `base` | Path to an existing `.excalidraw` to update (same as `--base`). See "Updating" below |
+| `icons` | `"logos"` or `"builtin"`: also write `<name>.arch.mmd`, a Mermaid architecture diagram with an icon per box (same as `--icons`). See "Official icons" in `formats.md` |
+| `libraries` | Paths (relative to the spec) to `.excalidrawlib` files; boxes whose `tech` names an item get its icon (same as `--library`) |
 | `mermaid_layout` | Layout engine requested in the `.mmd` frontmatter: `"auto"` (default: `elk` from 13 boxes up, nothing below), `"elk"`, `"dagre"`, or `"none"` (no `config` block). `--mermaid-layout` overrides it. See "Layout engine" in `formats.md` |
 
 ### Boundary fields
@@ -73,6 +75,7 @@ The Excalidraw layout keeps boundaries honest: when an arrow goes from one bound
 | `layer` | no | Column (0 = left). If omitted on every node, it's computed from the edges (cycles are fine) |
 | `row` | no | Row within the column (0 = top). Use it to line related things up at the same height |
 | `typeLabel` | no | Overrides the type label (e.g. `"Container"`) |
+| `icon` | no | With `--library`: the library item to draw on this box, by name (`"Aurora"`), or `false` for none. By default it comes from `tech` |
 | `color`, `width`, `height`, `fontSize` | no | One-off tweaks (avoid them: they break consistency). Boxes already grow to fit their text |
 
 ### Edge fields

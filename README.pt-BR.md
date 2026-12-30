@@ -49,7 +49,7 @@ system-design-diagram/        ← a skill (copie esta pasta)
 ├── scripts/diagram_gen.py    ← spec JSON → .excalidraw + .mmd (novo ou atualizado)
 ├── scripts/render_png.py     ← lint de layout + PNG para revisão
 ├── scripts/import_spec.py    ← compose / Kubernetes / Terraform → rascunho de spec
-└── assets/                   ← specs e saídas de exemplo, paletas de cores
+└── assets/                   ← specs e saídas de exemplo, paletas de cores, mapa de ícones
 examples/                     ← mais specs (URL shortener, deployment multi-AZ)
 docs/                         ← GIF de demonstração e script que o gera
 evals/                        ← cenários de avaliação, avaliador e executor
@@ -112,7 +112,8 @@ O que o gerador faz por você:
 - prende setas e rótulos às caixas, para eles acompanharem quando você move as coisas no Excalidraw;
 - gera a legenda só com as formas e estilos de linha usados, em inglês ou português (`"lang": "pt-BR"`);
 - usa as cores de um arquivo de tema: `default`, `high-contrast` para apresentações, ou a paleta da sua empresa (`--palette`);
-- **atualiza um diagrama existente** (`--base antigo.excalidraw`): as caixas ficam onde você as arrastou, suas notas e formas feitas à mão são mantidas, e só o que mudou entra ou sai.
+- **atualiza um diagrama existente** (`--base antigo.excalidraw`): as caixas ficam onde você as arrastou, suas notas e formas feitas à mão são mantidas, e só o que mudou entra ou sai;
+- coloca **ícones oficiais de nuvem** quando você pede: `--library aws-architecture-icons.excalidrawlib` põe em cada caixa o ícone AWS/Azure/GCP de uma biblioteca do Excalidraw que você baixa, escolhido pela tecnologia, e `--icons logos` também gera um diagrama Mermaid `architecture-beta` com um ícone por caixa (pacote Iconify `logos`). Nenhuma arte de fornecedor vem no repositório; veja "Official icons" em [`formats.md`](system-design-diagram/references/formats.md) para saber qual biblioteca baixar e onde os ícones aparecem.
 
 ### A partir da sua infraestrutura
 

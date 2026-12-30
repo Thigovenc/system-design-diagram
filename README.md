@@ -56,7 +56,7 @@ system-design-diagram/        ← the skill (copy this folder)
 ├── scripts/diagram_gen.py    ← JSON spec → .excalidraw + .mmd (new or updated)
 ├── scripts/render_png.py     ← layout lint + PNG render for review
 ├── scripts/import_spec.py    ← compose / Kubernetes / Terraform → draft spec
-└── assets/                   ← example specs and outputs, color palettes
+└── assets/                   ← example specs and outputs, color palettes, icon mapping
 examples/                     ← more specs (URL shortener, multi-AZ deployment)
 docs/                         ← demo GIF and the script that builds it
 evals/                        ← evaluation scenarios, grader and runner
@@ -118,7 +118,8 @@ What the generator handles for you:
 - binds arrows and labels to their boxes, so they follow when you move things in Excalidraw;
 - builds a legend with only the shapes and line styles the diagram actually uses, in English or Portuguese;
 - takes its colors from a theme file: `default`, `high-contrast` for slides, or your own brand palette (`--palette`);
-- **updates an existing diagram** (`--base old.excalidraw`): boxes stay where you dragged them, your hand-made notes and shapes are kept, and only what changed is added or removed.
+- **updates an existing diagram** (`--base old.excalidraw`): boxes stay where you dragged them, your hand-made notes and shapes are kept, and only what changed is added or removed;
+- adds **official cloud icons** when you ask for them: `--library aws-architecture-icons.excalidrawlib` puts the AWS/Azure/GCP icon from an Excalidraw library you download on each box, matched by its technology, and `--icons logos` also writes a Mermaid `architecture-beta` diagram with an icon per box (Iconify `logos` pack). No vendor artwork is bundled; see "Official icons" in [`formats.md`](system-design-diagram/references/formats.md) for which library to get and where icons render.
 
 ### From your infrastructure
 

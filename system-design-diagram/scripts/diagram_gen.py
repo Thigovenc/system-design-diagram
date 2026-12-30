@@ -22,6 +22,7 @@ See ../references/spec-format.md and ../assets/*.json.
 """
 import argparse
 import json
+import re
 import math
 import os
 import random
@@ -566,6 +567,110 @@ def _node_chain(n, bmap):
     return chain
 
 
+# --- Icons from an Excalidraw library (.excalidrawlib) the user downloaded -------------
+ICON_SIZE = 48
+ICON_PAD = 10
+# Library item names that are plain words: matching them against a box's tech would put a
+# random icon on it ("Service", "Task"...)
+GENERIC_ITEMS = {
+    "agent", "alarm", "artifact", "attachment", "automation", "backup", "batch", "canvas",
+    "config", "connect", "container", "container2", "dashboard", "data center", "discovery",
+    "documents", "endpoint", "event", "event bus", "forecast", "image", "instance",
+    "instances", "logs", "model", "notebook", "permissions", "region", "registry", "resolver",
+    "role", "rule", "scheduler", "service", "stream", "support", "task", "train", "aws cloud",
+    "aws account", "cloud", "server", "database", "user", "users", "client", "mobile",
+}
+
+
+def load_libraries(paths):
+    """[(name, elements)] from .excalidrawlib files (version 1 or 2)."""
+    items = []
+    for path in paths:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        if "libraryItems" in d:
+            for it in d["libraryItems"]:
+                if it.get("name") and it.get("elements"):
+                    items.append((it["name"], it["elements"]))
+        else:                                    # version 1: unnamed arrays of elements
+            for k, els in enumerate(d.get("library", [])):
+                texts = [e.get("text", "") for e in els if e.get("type") == "text"]
+                if texts:
+                    items.append((texts[-1].strip(), els))
+    return items
+
+
+def match_library_icons(spec, items):
+    """Give each box the library item named in its tech ("ECS Fargate" -> ECS), if any.
+    Returns (matched node ids, unmatched node ids)."""
+    usable = []
+    for name, els in items:
+        key = " ".join(name.lower().split())
+        if key in GENERIC_ITEMS or len(key) < 2:
+            continue
+        usable.append((re.compile(r"(?<![a-z0-9])" + re.escape(key).replace(r"\ ", r"[\s-]*")
+                                  + r"(?![a-z0-9])", re.I), name, els))
+    hit, miss = [], []
+    for n in spec.get("nodes", []):
+        if n.get("kind") == "person" or n.get("icon") is False:
+            continue
+        tech = n.get("tech", "")
+        wanted = n.get("icon")                    # explicit item name wins
+        best = None
+        for rx, name, els in usable:
+            if wanted:
+                if name.lower() == str(wanted).lower():
+                    best = (0, 0, name, els)
+                    break
+                continue
+            m = rx.search(tech)
+            if m and (best is None or (m.start(), -len(name)) < best[:2]):
+                best = (m.start(), -len(name), name, els)
+        if best:
+            n["_icon"] = (best[2], best[3])
+            hit.append(n["id"])
+        else:
+            miss.append(n["id"])
+    return hit, miss
+
+
+def icon_elements(nid, item, x, y, size, group):
+    """The library item's drawing, without its caption, scaled to fit a size x size square
+    with its top-left corner at (x, y). New ids; grouped with the box."""
+    name, src = item
+    shapes = [e for e in src if not e.get("isDeleted")]
+    body = [e for e in shapes if e.get("type") != "text"]
+    if not body:
+        return []
+    bx0 = min(e["x"] for e in body)
+    by0 = min(e["y"] for e in body)
+    bx1 = max(e["x"] + e["width"] for e in body)
+    by1 = max(e["y"] + e["height"] for e in body)
+    keep = [e for e in shapes if e.get("type") != "text" or (
+        e.get("text", "").strip().lower() != name.lower() and e["y"] < by1 - 2)]
+    k = size / max(bx1 - bx0, by1 - by0, 1)
+    ox = x + (size - (bx1 - bx0) * k) / 2
+    oy = y + (size - (by1 - by0) * k) / 2
+    out = []
+    for j, e in enumerate(keep):
+        c = json.loads(json.dumps(e))
+        c.update(id=f"{nid}-icon-{j}", x=ox + (e["x"] - bx0) * k, y=oy + (e["y"] - by0) * k,
+                 width=e["width"] * k, height=e["height"] * k, groupIds=list(group),
+                 boundElements=None, frameId=None, locked=False, link=None,
+                 customData={GEN_MARK: True, "icon": name})
+        if "points" in c:
+            c["points"] = [[px * k, py * k] for px, py in e["points"]]
+        for key in ("startBinding", "endBinding"):
+            if key in c:
+                c[key] = None
+        if c.get("type") == "text":
+            c["fontSize"] = max(6, e.get("fontSize", 16) * k)
+            c["containerId"] = None
+        c["strokeWidth"] = max(0.5, min(e.get("strokeWidth", 1), 1))
+        out.append(c)
+    return out
+
+
 def node_size(n, t, c4=True):
     """Box grows to fit its text; ellipses need extra room for their curved sides."""
     if "width" in n and "height" in n:
@@ -575,6 +680,9 @@ def node_size(n, t, c4=True):
     k = 1.45 if shape in ("ellipse", "diamond") else 1.0
     w = max(NODE_W, tw * k + 36)
     h = max(NODE_H, th * k + (40 if shape == "cylinder" else 28))
+    if n.get("_icon"):                    # room for the icon above the text
+        h += ICON_SIZE + ICON_PAD
+        w = max(w, ICON_SIZE + 2 * ICON_PAD)
     return n.get("width", w), n.get("height", h)
 
 
@@ -1165,7 +1273,7 @@ def build_architecture(spec, t, base=None):
         shape, bg, sstyle = KINDS.get(n.get("kind", "service"), KINDS["service"])
         bg = n.get("color", bg)
         group = []
-        if shape == "cylinder":
+        if shape == "cylinder" or n.get("_icon"):
             group = [f"g-{nid}"]
             els.append(_base(nid, "rectangle", x, y, w, h, backgroundColor=bg,
                              strokeStyle=sstyle, groupIds=group))
@@ -1178,14 +1286,21 @@ def build_architecture(spec, t, base=None):
         size = n.get("fontSize", FONT_SIZE)
         tw, th = _text_size(label, size)
         dy = 8 if shape == "cylinder" else 0
-        text_el = _text(tid, label, x + (w - tw) / 2, y + (h - th) / 2 + dy, size=size,
-                        container=nid)
+        if n.get("_icon"):        # icon on top, text at the bottom of the box
+            text_el = _text(tid, label, x + (w - tw) / 2, y + h - th - 5, size=size,
+                            container=nid, valign="bottom")
+        else:
+            text_el = _text(tid, label, x + (w - tw) / 2, y + (h - th) / 2 + dy, size=size,
+                            container=nid)
         text_el["groupIds"] = group
         els.append(text_el)
         bound_refs[nid].append({"id": tid, "type": "text"})
         if shape == "cylinder":   # lid drawn over the top edge -> reads as a cylinder
             els.append(_base(f"{nid}-lid", "ellipse", x, y - LID_H / 2, w, LID_H, backgroundColor=bg,
                              strokeStyle=sstyle, groupIds=group))
+        if n.get("_icon"):
+            top = y + ICON_PAD + (LID_H / 2 if shape == "cylinder" else 0)
+            els.extend(icon_elements(nid, n["_icon"], x + (w - ICON_SIZE) / 2, top, ICON_SIZE, group))
 
     # Edges
     detours = 0
@@ -1668,6 +1783,108 @@ def to_mermaid_architecture(spec, t):
     return "\n".join(out) + "\n"
 
 
+ICON_MODES = ("logos", "builtin")
+ICONS_FILE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                           "..", "assets", "icons.json"))
+
+
+def _load_icons():
+    with open(ICONS_FILE, encoding="utf-8") as f:
+        d = json.load(f)
+    return ([(re.compile(rx, re.I), icon) for rx, icon in d["rules"]], d["kinds"],
+            [(re.compile(rx, re.I), icon) for rx, icon in d["groups"]])
+
+
+def _arch_txt(text):
+    """Text for a [title] or -[label]-: no brackets, no line breaks."""
+    return " ".join(str(text).replace("[", "(").replace("]", ")").split())
+
+
+def _arch_sides(a, b):
+    """Sides for an architecture-beta edge. Mermaid reads them as placement: R--L puts the
+    two services in one row, B--T in one column, and a 90-degree pair such as R--T puts the
+    second one to the right and below. So sides follow where the boxes really are; giving
+    R--L to boxes in different rows squeezes them into one line."""
+    ax, ay = a[0] + a[2] / 2, a[1] + a[3] / 2
+    bx, by = b[0] + b[2] / 2, b[1] + b[3] / 2
+    dx, dy = bx - ax, by - ay
+    same_row = abs(dy) < max(a[3], b[3]) / 2
+    same_col = abs(dx) < max(a[2], b[2]) / 2
+    if same_row or (not same_col and abs(dx) > 3 * abs(dy) and abs(dy) < max(a[3], b[3])):
+        return ("R", "L") if dx > 0 else ("L", "R")
+    if same_col:
+        return ("B", "T") if dy > 0 else ("T", "B")
+    return ("R" if dx > 0 else "L"), ("T" if dy > 0 else "B")
+
+
+def to_mermaid_icons(spec, t, mode="logos"):
+    """Mermaid architecture diagram (architecture-beta) with an icon per box. An extra to
+    the flowchart .mmd, never a replacement: static Markdown renderers (GitHub, GitLab)
+    don't load icon packs, and this diagram type has no dashed lines or shapes."""
+    if mode not in ICON_MODES:
+        raise ValueError(f'"icons" must be one of {", ".join(ICON_MODES)}, not {mode!r}')
+    rules, kinds, group_rules = _load_icons()
+    nodes = spec["nodes"]
+    bmap = {b["id"]: b for b in spec.get("boundaries", [])}
+
+    def icon_of(n):
+        if mode == "logos":
+            for field in (n.get("tech", ""), n.get("label", "")):
+                for rx, icon in rules:
+                    if field and rx.search(field):
+                        return icon
+        return kinds.get(n.get("kind", "service"), "server")
+
+    def group_icon(b):
+        if mode == "logos":
+            text = f'{b.get("label", "")} {b.get("type", "")}'
+            for rx, icon in group_rules:
+                if rx.search(text):
+                    return icon
+        return "cloud"
+
+    out = ["---", f"title: {_yaml_str(spec.get('title', t['diagram']))}", "---", "architecture-beta"]
+    done, order = set(), []
+
+    def visit(bid, seen=()):                     # parents before children
+        if bid in done or bid in seen:
+            return
+        parent = bmap[bid].get("parent")
+        if parent in bmap:
+            visit(parent, seen + (bid,))
+        done.add(bid)
+        order.append(bid)
+    for bid in bmap:
+        visit(bid)
+    for bid in order:
+        b = bmap[bid]
+        parent = b.get("parent")
+        inside = f" in {_mm_id('g_' + parent)}" if parent in bmap else ""
+        out.append(f"    group {_mm_id('g_' + bid)}({group_icon(b)})[{_arch_txt(b['label'])}]{inside}")
+    for n in nodes:
+        inside = f" in {_mm_id('g_' + n['boundary'])}" if n.get("boundary") in bmap else ""
+        out.append(f"    service {_mm_id(n['id'])}({icon_of(n)})[{_arch_txt(n['label'])}]{inside}")
+    # Sides come from the Excalidraw layout, so both drawings agree on what sits where
+    # This diagram type has one connection point per side of a service, so arrows that
+    # share a side meet in one spot and their labels pile up. Keep it to the topology:
+    # no response arrows (the flowchart has them), one arrow per pair of services, and
+    # the verb alone as the label.
+    pos = layout(spec, t)
+    seen_pairs = set()
+    for e in spec.get("edges", []):
+        if e["from"] not in pos or e["to"] not in pos or e["from"] == e["to"]:
+            continue
+        pair = frozenset((e["from"], e["to"]))
+        if e.get("style") == "return" or pair in seen_pairs:
+            continue
+        seen_pairs.add(pair)
+        s_side, t_side = _arch_sides(pos[e["from"]], pos[e["to"]])
+        label = _arch_txt(e.get("label", ""))
+        line = f"-[{label}]->" if label else "-->"
+        out.append(f"    {_mm_id(e['from'])}:{s_side} {line} {t_side}:{_mm_id(e['to'])}")
+    return "\n".join(out) + "\n"
+
+
 def to_mermaid_sequence(spec, t):
     out = []
     if spec.get("title"):
@@ -1758,7 +1975,10 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("spec", nargs="?")
     ap.add_argument("-o", "--out", default="diagram")
-    ap.add_argument("--only", choices=["excalidraw", "mermaid"])
+    ap.add_argument("--only", choices=["excalidraw", "mermaid", "icons"])
+    ap.add_argument("--icons", choices=ICON_MODES,
+                    help="also write <out>.arch.mmd, a Mermaid architecture diagram with icons: "
+                         "logos (Iconify 'logos' pack, built-in icon when no match) or builtin")
     ap.add_argument("--lang", help="en (default) or pt-BR; overrides the spec's \"lang\"")
     ap.add_argument("--palette", help="palette name (default, high-contrast) or path to a palette "
                                       "JSON; overrides the spec's \"palette\"")
@@ -1770,6 +1990,10 @@ def main():
     ap.add_argument("--mermaid-layout", choices=MERMAID_LAYOUTS,
                     help="layout engine for the .mmd: auto (default: ELK above 12 boxes), elk, "
                          "dagre, or none (no config block, e.g. for Figma generate_diagram)")
+    ap.add_argument("--library", action="append", default=[], metavar="FILE",
+                    help="an .excalidrawlib (e.g. AWS Architecture Icons from "
+                         "libraries.excalidraw.com): boxes whose tech names an item get its "
+                         "icon. Repeatable")
     ap.add_argument("--seed", type=int, default=42)
     a = ap.parse_args()
     random.seed(a.seed)
@@ -1806,6 +2030,18 @@ def main():
         print(f"Spec error: {ex}", file=sys.stderr)
         sys.exit(2)
     is_seq = spec.get("type") == "sequence"
+    spec_dir = os.path.dirname(os.path.abspath(a.spec))
+    libs = list(a.library) + [p if os.path.isabs(p) else os.path.join(spec_dir, p)
+                              for p in spec.get("libraries", [])]
+    if libs and not is_seq:
+        try:
+            hit, miss = match_library_icons(spec, load_libraries(libs))
+        except (OSError, ValueError, KeyError) as ex:
+            print(f"Spec error: cannot read library: {ex}", file=sys.stderr)
+            sys.exit(2)
+        print(f"Library icons: {len(hit)} box(es)"
+              + (f"; no item for: {', '.join(miss)} (set \"icon\" to an item name)" if miss else ""),
+              file=sys.stderr)
     if a.mermaid_layout:
         spec["mermaid_layout"] = a.mermaid_layout
     written = []
@@ -1838,6 +2074,19 @@ def main():
             with open(p, "w", encoding="utf-8") as f:
                 f.write(mm)
             written.append(p)
+        icons = a.icons or spec.get("icons") or ("logos" if a.only == "icons" else None)
+        if icons and not is_seq and a.only in (None, "mermaid", "icons"):
+            p = a.out + ".arch.mmd"
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(to_mermaid_icons(spec, t, icons))
+            written.append(p)
+            if len(spec.get("nodes", [])) > 10:
+                print("Note: Mermaid 11 lays out architecture diagrams with a force layout that "
+                      "tangles above ~10 boxes; Mermaid 13 places them on a grid from the edge "
+                      "sides and renders this one cleanly (icons need @mermaid-js/plugin-icons "
+                      "there)", file=sys.stderr)
+        elif icons and is_seq:
+            print("Note: icons apply to architecture diagrams only", file=sys.stderr)
     except (KeyError, ValueError) as ex:
         print(f"Spec error: {ex}", file=sys.stderr)
         sys.exit(2)

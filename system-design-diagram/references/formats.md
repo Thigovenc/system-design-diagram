@@ -15,7 +15,8 @@ Always produce the `.mmd` (Mermaid) too: it's text, versionable, and a fallback 
 - [1. Excalidraw](#1-excalidraw)
 - [2. FigJam (Figma)](#2-figjam-figma)
 - [3. Mermaid](#3-mermaid)
-- [4. Other formats (if the user asks)](#4-other-formats-if-the-user-asks)
+- [4. Official icons (optional, only when asked)](#4-official-icons-optional-only-when-asked)
+- [5. Other formats (if the user asks)](#5-other-formats-if-the-user-asks)
 
 ---
 
@@ -172,7 +173,52 @@ Diagrams: `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment`
 
 ---
 
-## 4. Other formats (if the user asks)
+## 4. Official icons (optional, only when asked)
+Plain shapes with `[Type: Technology]` stay the default: they read in any tool, print in black and white and don't depend on a vendor's artwork. Add icons when the user asks for them (slides, a cloud review, "with the AWS icons").
+
+### Mermaid architecture diagram with icons (`--icons`)
+```bash
+python3 scripts/diagram_gen.py spec.json -o <name> --icons logos     # also writes <name>.arch.mmd
+python3 scripts/diagram_gen.py spec.json -o <name> --icons builtin   # Mermaid's own 5 icons only
+```
+`<name>.arch.mmd` is an `architecture-beta` diagram. Each box gets the icon its `tech` names: `assets/icons.json` maps about 100 technologies to the Iconify **logos** pack (CC0), for example `Aurora` → `logos:aws-aurora`, `Kafka` → `logos:kafka-icon` and `Next.js` → `logos:nextjs-icon`. When nothing matches, a box gets Mermaid's built-in icon for its kind (`database`, `disk`, `internet`, `server`, `cloud`). Boundaries become groups, with `logos:aws`, `logos:google-cloud`, `logos:microsoft-azure` or `logos:kubernetes` when their name says so. Add rules to `icons.json` for your own stack.
+
+The file only **names** the icons; the page that renders it loads them. It is an extra, never a replacement for the flowchart `.mmd`:
+
+| Where | What you get |
+|---|---|
+| GitHub, GitLab, other static Markdown | No icon packs (placeholders), so use the flowchart `.mmd` there |
+| A page with Mermaid 11 | `mermaid.registerIconPacks([{ name: 'logos', loader: () => import('@iconify-json/logos').then(m => m.icons) }])`. Its force layout is fine up to ~10 boxes and tangles above that |
+| A page with Mermaid 13 | The same call plus `await mermaid.registerPlugins([icons])` from `@mermaid-js/plugin-icons`. Boxes go on a grid from the arrow sides, so large diagrams come out clean |
+
+The format has limits, so the exporter keeps to the topology:
+- There is one connection point per side, and arrows sharing a side meet at one spot. Response arrows (`"style": "return"`) are left out, two arrows between the same boxes become one, and labels keep the verb without the protocol.
+- There are no dashed lines, so async doesn't show.
+- Arrow sides follow the Excalidraw layout. `R--L` means "same row" to Mermaid, so a box above or below gets a 90° pair (`R--T`) instead.
+
+### Excalidraw: official icon libraries (`--library`)
+The libraries at libraries.excalidraw.com are drawings people contributed. The catalog is MIT-licensed, but the artwork is the cloud vendors' trademarks. Their terms allow it in architecture diagrams; check them before redistributing. So the skill bundles none of them. The user downloads one and passes it in:
+
+| Cloud | Library (author, last update) | File in excalidraw/excalidraw-libraries |
+|---|---|---|
+| AWS | AWS Architecture Icons (Anna Pastushko, 2024, 249 icons) | `libraries/childishgirl/aws-architecture-icons.excalidrawlib` |
+| AWS serverless | AWS Serverless Icons v2 (Slobodan Stojanović, 2023) | `libraries/stojanovic/aws-serverless-icons-v2.excalidrawlib` |
+| Azure | Azure Compute / Network / Storage / Containers / General (Gordon Howes, 2022) | `libraries/7demonsrising/azure-*.excalidrawlib` |
+| Azure | Azure cloud services icons (Youri Tjang, 2022) | `libraries/youritjang/azure-cloud-services.excalidrawlib` |
+| Google Cloud | Original Google Architecture Icons (Marcus Guidoti, 2022) | `libraries/mguidoti/original-google-architecture-icons.excalidrawlib` |
+| Kubernetes | Kubernetes Icons Set (Lowess, 2022) | `libraries/lowess/kubernetes-icons-set.excalidrawlib` |
+
+To get one: open https://libraries.excalidraw.com, find it and press **Download** (or take the file from github.com/excalidraw/excalidraw-libraries). Then:
+```bash
+python3 scripts/diagram_gen.py spec.json -o <name> --library aws-architecture-icons.excalidrawlib
+```
+- **Matching.** A box gets the item whose name appears in its `tech` ("ECS Fargate" → ECS, "Lambda nodejs20.x" → Lambda), preferring the first and then the longest match. Generic item names (Service, Task, Model, Instance…) never match. `"icon": "<item name>"` on a node forces one, and `"icon": false` turns it off. The generator prints which boxes got none.
+- **Drawing.** The icon is drawn at the top of the box, 48 px, without the library's caption, and grouped with the box. The box grows to make room and the text moves to the bottom.
+- **Spec field.** `"libraries": ["aws-architecture-icons.excalidrawlib"]`, with paths relative to the spec, does the same as the flag.
+
+To place icons by hand instead, open the library in Excalidraw (Library panel → Browse libraries, or drag the `.excalidrawlib` file in) and drag the icons onto the boxes. Nothing else changes in the diagram.
+
+## 5. Other formats (if the user asks)
 - **PlantUML + C4-PlantUML**: `!include` `C4_Container.puml`; macros `Person`, `System`, `Container`, `ContainerDb`, `ContainerQueue`, `System_Boundary`, `Rel`, `SHOW_LEGEND()`.
 - **Structurizr DSL**: one model → many views ("model-first" C4).
 - **draw.io / diagrams.net** (`.drawio`): official AWS/Azure/GCP libraries; useful when the company requires official icons.

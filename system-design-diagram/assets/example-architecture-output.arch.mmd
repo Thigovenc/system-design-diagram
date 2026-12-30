@@ -1,0 +1,22 @@
+---
+title: "Container diagram: Order System"
+---
+architecture-beta
+    group g_aws(logos:aws)[AWS · us-east-1 · VPC]
+    service customer(internet)[Customer]
+    service spa(logos:react)[Web / Mobile App]
+    service gw(logos:kong-icon)[API Gateway] in g_aws
+    service orders(logos:spring-icon)[Order Service] in g_aws
+    service redis(logos:redis)[Order cache] in g_aws
+    service db(logos:postgresql)[Orders DB] in g_aws
+    service topic(logos:kafka-icon)[order-events] in g_aws
+    service payment(logos:go)[Payment Worker] in g_aws
+    service psp(logos:stripe)[Payment provider]
+    customer:R -[Places order]-> L:spa
+    spa:R -[POST /orders]-> L:gw
+    gw:R -[Routes]-> L:orders
+    orders:R -[Stores order]-> L:db
+    orders:R -[Reads/writes cache]-> B:redis
+    orders:R -[Publishes OrderCreated]-> T:topic
+    topic:R -[Consumes]-> L:payment
+    payment:R -[Charges]-> L:psp

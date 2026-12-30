@@ -408,7 +408,44 @@ def _longest_path(ids, dag, explicit, minimum):
     return layer, out
 
 
-def compute_layers(nodes, edges):
+def _sibling_order(nodes, dag, boundaries):
+    """Pairs (A, B) of sibling boundaries with an arrow from inside A to inside B, keeping
+    only pairs that don't close a cycle (the first direction seen wins)."""
+    bparent = {b["id"]: b.get("parent") if b.get("parent") in {x["id"] for x in boundaries}
+               else None for b in boundaries}
+
+    def chain(nid_boundary):
+        out, b, seen = [], nid_boundary, set()
+        while b in bparent and b not in seen:
+            out.append(b)
+            seen.add(b)
+            b = bparent[b]
+        return out[::-1]                     # outermost first
+
+    where = {n["id"]: chain(n.get("boundary")) for n in nodes}
+    succ, pairs = defaultdict(set), []
+
+    def reaches(x, y, seen=None):
+        seen = seen or set()
+        if x == y:
+            return True
+        seen.add(x)
+        return any(reaches(z, y, seen) for z in succ[x] if z not in seen)
+
+    for u, v in dag:
+        cu, cv = where.get(u, []), where.get(v, [])
+        k = 0
+        while k < len(cu) and k < len(cv) and cu[k] == cv[k]:
+            k += 1
+        if k < len(cu) and k < len(cv):      # first boundaries where the two chains differ
+            a, b = cu[k], cv[k]
+            if b not in succ[a] and not reaches(b, a):
+                succ[a].add(b)
+                pairs.append((a, b))
+    return pairs
+
+
+def compute_layers(nodes, edges, boundaries=()):
     ids = [n["id"] for n in nodes]
     explicit = {n["id"]: n["layer"] for n in nodes if "layer" in n}
     if len(explicit) == len(ids):
@@ -440,6 +477,33 @@ def compute_layers(nodes, edges):
             for i in ids:
                 if by[i].get("boundary"):
                     minimum[i] = max(minimum[i], floor)
+            layer, out = _longest_path(ids, dag, explicit, minimum)
+    # Sibling boundaries never share a column: a boundary that an arrow enters from a
+    # sibling starts one column after that sibling ends. Otherwise their rectangles,
+    # which span every column their members use, overlap.
+    order = _sibling_order(nodes, dag, boundaries)
+    if order:
+        members = defaultdict(set)
+        bparent = {b["id"]: b.get("parent") for b in boundaries}
+        for n in nodes:
+            b = n.get("boundary")
+            seen = set()
+            while b and b not in seen:
+                members[b].add(n["id"])
+                seen.add(b)
+                b = bparent.get(b)
+        for _ in range(len(boundaries) + 1):
+            changed = False
+            for a, b in order:
+                if not members[a] or not members[b]:
+                    continue
+                floor = max(layer[i] for i in members[a]) + 1
+                for i in members[b]:
+                    if minimum[i] < floor:
+                        minimum[i] = floor
+                        changed = True
+            if not changed:
+                break
             layer, out = _longest_path(ids, dag, explicit, minimum)
     # A box nothing points at (a worker, a cron job) sits right before the first thing it
     # uses, instead of being stranded in the first column
@@ -518,7 +582,7 @@ def layout(spec, t):
     nodes, edges = spec["nodes"], spec.get("edges", [])
     c4 = spec.get("c4Labels", True)
     sizes = {n["id"]: node_size(n, t, c4) for n in nodes}
-    layers = compute_layers(nodes, edges)
+    layers = compute_layers(nodes, edges, spec.get("boundaries", []))
     cols = defaultdict(list)
     for n in nodes:
         cols[layers[n["id"]]].append(n)
@@ -589,6 +653,36 @@ def layout(spec, t):
                     shift += need - gaps[k]
         if shift:
             pos = {nid: (x + extra[layers[nid]], y, w, h) for nid, (x, y, w, h) in pos.items()}
+    return _keep_out_of_foreign_boundaries(spec, pos, chains)
+
+
+def _keep_out_of_foreign_boundaries(spec, pos, chains):
+    """A boundary's rectangle spans every column its members use, so a box from elsewhere
+    in one of those columns can end up drawn inside it (an external API inside the cloud
+    region). Move such boxes out, up or down, whichever is the shorter trip."""
+    if not spec.get("boundaries"):
+        return pos
+    pos = dict(pos)
+    for _ in range(4 * len(pos)):
+        rects, _ = _boundary_rects(spec, pos)
+        hit = None
+        for nid, (x, y, w, h) in pos.items():
+            for bid, (rx, ry, rw, rh) in rects.items():
+                if bid not in chains[nid] and x < rx + rw and rx < x + w and y < ry + rh and ry < y + h:
+                    hit = (nid, ry, ry + rh)
+                    break
+            if hit:
+                break
+        if not hit:
+            return pos
+        nid, top, bottom = hit
+        x, y, w, h = pos[nid]
+        down, up = bottom + GAP_Y / 2, top - GAP_Y / 2 - h
+        new_y = down if down - y <= y - up else up
+        step = 1 if new_y >= y else -1
+        while any(o != nid and _overlaps((x, new_y, w, h), pos[o]) for o in pos):
+            new_y += step * 20
+        pos[nid] = (x, new_y, w, h)
     return pos
 
 
@@ -828,6 +922,110 @@ def _seg_hits_box(p, q, box, pad=8):
     return False
 
 
+def _route_cost(route, drawn):
+    """Lower is better: length, bends, and heavy penalties for crossing or running right
+    alongside arrows already drawn."""
+    def cross(p1, p2, q1, q2):
+        def side(a, b, c):
+            return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        return side(q1, q2, p1) * side(q1, q2, p2) < 0 and side(p1, p2, q1) * side(p1, p2, q2) < 0
+    cost = sum(math.dist(route[k], route[k + 1]) for k in range(len(route) - 1))
+    cost += 60 * (len(route) - 2)
+    for r in drawn:
+        for k in range(len(route) - 1):
+            p1, p2 = route[k], route[k + 1]
+            for j in range(len(r) - 1):
+                q1, q2 = r[j], r[j + 1]
+                if cross(p1, p2, q1, q2):
+                    cost += 400
+                for ax in (0, 1):                 # parallel and closer than 14px
+                    o = 1 - ax
+                    if abs(p1[ax] - p2[ax]) < 1 and abs(q1[ax] - q2[ax]) < 1 and abs(p1[ax] - q1[ax]) < 14:
+                        lo = max(min(p1[o], p2[o]), min(q1[o], q2[o]))
+                        hi = min(max(p1[o], p2[o]), max(q1[o], q2[o]))
+                        if hi - lo > 20:
+                            cost += 600
+                        elif hi - lo > -30:       # touching end to end on the same line
+                            cost += 300
+    return cost
+
+
+def _corridor(s, s_side, t, t_side, a, b, others, used, drawn=()):
+    """Route an arrow that skips columns through the free horizontal gap between rows of
+    the columns in between, nearest to its two ends. None if there is no such gap."""
+    if {s_side, t_side} != {"L", "R"}:
+        return None
+    (sx, sy), (tx, ty) = s, t
+    if (s_side == "R") != (tx > sx):
+        return None
+    x_lo, x_hi = min(sx, tx), max(sx, tx)
+    pad = 14
+    mids = [o for o in others if o[0] < x_hi and o[0] + o[2] > x_lo]
+    if not mids:
+        return None
+    # free y-intervals across the boxes in between
+    spans = sorted((o[1] - pad, o[1] + o[3] + pad) for o in mids)
+    free, cur = [], -1e9
+    for y0, y1 in spans:
+        if y0 > cur:
+            free.append((cur, y0))
+        cur = max(cur, y1)
+    free.append((cur, 1e9))
+    best = None
+    for g0, g1 in free:
+        if g1 - g0 < 24:
+            continue
+        for want in (sy, ty, (sy + ty) / 2):
+            yc = min(max(want, g0 + 12), g1 - 12)
+            for _ in range(6):                    # step past corridors already taken
+                if not any(abs(yc - uy) < 14 and ux0 < x_hi and ux1 > x_lo for uy, ux0, ux1 in used):
+                    break
+                yc += 16
+            if not (g0 + 4 < yc < g1 - 4):
+                continue
+            cost = abs(yc - sy) + abs(yc - ty)
+            if best is None or cost < best[0]:
+                best = (cost, yc)
+    if best is None:
+        return None
+    yc = best[1]
+
+    def lane(x_from, toward):                  # vertical run in the gap next to an end box
+        near = [o for o in others if min(sy, ty, yc) - pad < o[1] + o[3] and o[1] < max(sy, ty, yc) + pad]
+        if toward > 0:
+            edge = min([o[0] for o in near if o[0] > x_from] or [x_from + 120])
+        else:
+            edge = max([o[0] + o[2] for o in near if o[0] + o[2] < x_from] or [x_from - 120])
+        x = x_from + (edge - x_from) / 2
+        taken = list(used_lanes) + [(r[k][0], r[k][1], r[k + 1][1]) for r in drawn
+                                    for k in range(len(r) - 1) if abs(r[k][0] - r[k + 1][0]) < 1]
+        y_lo, y_hi = min(sy, ty, yc) - 30, max(sy, ty, yc) + 30
+        for _ in range(8):
+            if not any(abs(x - ux) < 12 and min(uy0, uy1) < y_hi and max(uy0, uy1) > y_lo
+                       for ux, uy0, uy1 in taken):
+                break
+            x -= 18 * toward                        # step back toward the end box
+        return x
+    d = 1 if tx > sx else -1
+    l1, l2 = lane(sx, d), lane(tx, -d)
+    route = [(sx, sy)]
+    if abs(yc - sy) >= 1:
+        route += [(l1, sy), (l1, yc)]
+    if abs(yc - ty) >= 1:
+        route += [(l2, yc), (l2, ty)]
+    else:
+        route += [(tx, yc)] if route[-1][1] == yc else []
+    route.append((tx, ty))
+    if any(_seg_hits_box(route[k], route[k + 1], o) for k in range(len(route) - 1) for o in others):
+        return None
+    used.append((yc, x_lo, x_hi))
+    used_lanes.extend([(l1, sy, yc), (l2, yc, ty)])
+    return route
+
+
+used_lanes = []
+
+
 def _detour(a, b, pos, others, k, prefer_below=False):
     """Try U-shaped routes above and below; return ((sx, sy), pts) avoiding boxes."""
     ax, ay, aw, ah = a
@@ -997,6 +1195,8 @@ def build_architecture(spec, t, base=None):
     all_edges = spec.get("edges", [])
     ports = assign_ports(all_edges, pos)
     channels = assign_channels(all_edges, ports) if elbow else {}
+    corridors, drawn = [], []
+    used_lanes.clear()
     for i, e in enumerate(all_edges):
         if e["from"] not in pos or e["to"] not in pos:
             raise ValueError(f"Edge {i} references an unknown node: {e}")
@@ -1012,12 +1212,25 @@ def build_architecture(spec, t, base=None):
             route = orthogonal_route(s_pt, s_side, t_pt, t_side, channels.get(i))
         else:
             route = [s_pt, t_pt]
-        if any(_seg_hits_box(route[k], route[k + 1], b)
-               for k in range(len(route) - 1) for b in others):
+        blocked = any(_seg_hits_box(route[k], route[k + 1], b)
+                      for k in range(len(route) - 1) for b in others)
+        if blocked:
+            # two ways around the boxes in between: a corridor between their rows, or a
+            # U-turn above/below everything; keep the one that tangles least with the
+            # arrows already drawn
+            snap_c, snap_l = list(corridors), list(used_lanes)
+            via = _corridor(s_pt, s_side, t_pt, t_side, a_box, b_box, others, corridors, drawn) \
+                if elbow else None
             cyl = any(_is_cylinder(nodes[n]) for n in (e["from"], e["to"]))
             (dx, dy), rel = _detour(a_box, b_box, pos, others, detours, prefer_below=cyl)
+            around = [(dx + p[0], dy + p[1]) for p in rel]
+            if via and _route_cost(via, drawn) <= _route_cost(around, drawn):
+                route, blocked = via, False
+            else:
+                corridors[:], used_lanes[:] = snap_c, snap_l
+        if blocked:
             detours += 1
-            route = [(dx + p[0], dy + p[1]) for p in rel]
+            route = around
             s_side, t_side = _side_of(route[0], a_box), _side_of(route[-1], b_box)
             s_frac = (route[0][0] - a_box[0]) / a_box[2]
             t_frac = (route[-1][0] - b_box[0]) / b_box[2]
@@ -1042,6 +1255,7 @@ def build_architecture(spec, t, base=None):
             t_bind["fixedPoint"] = fixed_point(t_side, t_frac)
             extra = {"elbowed": True, "fixedSegments": None, "startIsSpecial": None,
                      "endIsSpecial": None}
+        drawn.append(list(route))
         sx, sy = route[0]
         pts = [[px - sx, py - sy] for px, py in route]
         els.append(_arrow(
@@ -1383,10 +1597,33 @@ MM_SHAPES = {
 }
 
 
+ELK_MIN_NODES = 13       # "auto" turns ELK on for flowcharts with more boxes than 12
+MERMAID_LAYOUTS = ("auto", "elk", "dagre", "none")
+
+
+def mermaid_layout(spec):
+    """Layout engine to request in the Mermaid frontmatter, or None to leave it out.
+    auto: ELK for large diagrams, where Dagre tangles edges; nothing for small ones, so
+    the renderer's default applies. elk / dagre: always that engine. none: no config at
+    all (for tools that build their own layout, such as Figma's generate_diagram)."""
+    choice = spec.get("mermaid_layout", "auto")
+    if choice not in MERMAID_LAYOUTS:
+        raise ValueError(f'"mermaid_layout" must be one of {", ".join(MERMAID_LAYOUTS)}, '
+                         f'not {choice!r}')
+    if choice == "auto":
+        return "elk" if len(spec.get("nodes", [])) >= ELK_MIN_NODES else None
+    return None if choice == "none" else choice
+
+
 def to_mermaid_architecture(spec, t):
     direction = spec.get("direction", "LR")
-    out = ["---", f"title: {_yaml_str(spec.get('title', t['diagram']))}", "---",
-           f"flowchart {direction}"]
+    out = ["---", f"title: {_yaml_str(spec.get('title', t['diagram']))}"]
+    layout = mermaid_layout(spec)
+    if layout:
+        # Mermaid 12+ bundles ELK; on 11 a renderer needs @mermaid-js/layout-elk, and one
+        # without it ignores the line and falls back to its default layout
+        out += ["config:", f"  layout: {layout}"]
+    out += ["---", f"flowchart {direction}"]
     nodes = spec["nodes"]
     bmap = {b["id"]: b for b in spec.get("boundaries", [])}
 
@@ -1530,6 +1767,9 @@ def main():
     ap.add_argument("--validate", metavar="FILE")
     ap.add_argument("--list-nodes", metavar="FILE", help="print the id, kind hint and label of "
                     "every labeled box in a .excalidraw, to write a spec that updates it")
+    ap.add_argument("--mermaid-layout", choices=MERMAID_LAYOUTS,
+                    help="layout engine for the .mmd: auto (default: ELK above 12 boxes), elk, "
+                         "dagre, or none (no config block, e.g. for Figma generate_diagram)")
     ap.add_argument("--seed", type=int, default=42)
     a = ap.parse_args()
     random.seed(a.seed)
@@ -1566,6 +1806,8 @@ def main():
         print(f"Spec error: {ex}", file=sys.stderr)
         sys.exit(2)
     is_seq = spec.get("type") == "sequence"
+    if a.mermaid_layout:
+        spec["mermaid_layout"] = a.mermaid_layout
     written = []
     try:
         if a.only in (None, "excalidraw"):

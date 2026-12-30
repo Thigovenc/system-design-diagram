@@ -23,7 +23,7 @@ Built for people who have the solution in their head but don't want to spend tim
 - Produces the output in the right format:
   - **Excalidraw**: through the Excalidraw connector when available, or as a `.excalidraw` file built by the bundled generator.
   - **FigJam**: through the Figma connector (`generate_diagram`) using Mermaid.
-  - **Mermaid**: for READMEs, PRs, ADRs, Notion or Confluence.
+  - **Mermaid**: for READMEs, PRs, ADRs, Notion or Confluence. Large flowcharts (13+ boxes) ask for the ELK layout, which renderers without it ignore safely.
 - Starts from your infrastructure when you have it: `docker-compose.yml`, Kubernetes manifests or `terraform show -json` become a draft diagram, with the guesses listed for you to check.
 - Reviews the result against the C4 checklist and lists the assumptions it made.
 
@@ -142,6 +142,7 @@ Sequence diagrams get UML fragments (`alt`, `opt`, `loop`, `par`, `critical`, `b
 | [`assets/example-sequence.json`](system-design-diagram/assets/example-sequence.json) | Order creation with a retry `loop` and an approved/declined `alt` |
 | [`examples/deployment-multi-az.json`](examples/deployment-multi-az.json) | Deployment across two AZs inside a VPC inside a region |
 | [`examples/url-shortener.json`](examples/url-shortener.json) | Classic interview design: read/write split, cache, click analytics |
+| [`examples/ecommerce-platform.json`](examples/ecommerce-platform.json) | Large diagram: 18 containers, sibling boundaries, external systems kept outside the region, Mermaid with ELK |
 
 Each `assets` spec also has a Brazilian Portuguese version (`*.pt-BR.json`).
 

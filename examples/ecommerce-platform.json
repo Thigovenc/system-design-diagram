@@ -1,0 +1,50 @@
+{
+  "title": "Container diagram: E-commerce Platform",
+  "subtitle": "C4 level 2 · 18 containers · large-diagram example (Mermaid uses ELK)",
+  "boundaries": [
+    {"id": "aws", "label": "AWS us-east-1", "type": "Region"},
+    {"id": "shop", "label": "Shop", "type": "Software System", "parent": "aws"},
+    {"id": "data", "label": "Data platform", "type": "Software System", "parent": "aws"}
+  ],
+  "nodes": [
+    {"id": "buyer", "label": "Buyer", "kind": "person"},
+    {"id": "ops", "label": "Back-office user", "kind": "person"},
+    {"id": "web", "label": "Storefront", "kind": "client", "tech": "Next.js", "boundary": "shop"},
+    {"id": "admin", "label": "Admin console", "kind": "client", "tech": "React", "boundary": "shop"},
+    {"id": "gw", "label": "API Gateway", "kind": "gateway", "tech": "Kong", "boundary": "shop"},
+    {"id": "catalog", "label": "Catalog Service", "kind": "service", "tech": "Kotlin", "boundary": "shop"},
+    {"id": "cart", "label": "Cart Service", "kind": "service", "tech": "Go", "boundary": "shop"},
+    {"id": "orders", "label": "Order Service", "kind": "service", "tech": "Java / Spring", "boundary": "shop"},
+    {"id": "pay", "label": "Payment Service", "kind": "service", "tech": "Java / Spring", "boundary": "shop"},
+    {"id": "catdb", "label": "Catalog DB", "kind": "database", "tech": "PostgreSQL", "boundary": "shop"},
+    {"id": "redis", "label": "Cart store", "kind": "cache", "tech": "Redis", "boundary": "shop"},
+    {"id": "orddb", "label": "Orders DB", "kind": "database", "tech": "PostgreSQL", "boundary": "shop"},
+    {"id": "bus", "label": "order-events", "kind": "topic", "tech": "Kafka", "boundary": "data"},
+    {"id": "notify", "label": "Notification Worker", "kind": "worker", "tech": "Node.js", "boundary": "data"},
+    {"id": "search", "label": "Search Indexer", "kind": "worker", "tech": "Python", "boundary": "data"},
+    {"id": "es", "label": "Product search", "kind": "search", "tech": "OpenSearch", "boundary": "data"},
+    {"id": "stripe", "label": "Stripe", "kind": "external", "tech": "Payments API"},
+    {"id": "mail", "label": "SendGrid", "kind": "external", "tech": "E-mail API"}
+  ],
+  "edges": [
+    {"from": "buyer", "to": "web", "label": "Shops", "protocol": "HTTPS"},
+    {"from": "ops", "to": "admin", "label": "Manages catalog", "protocol": "HTTPS"},
+    {"from": "web", "to": "gw", "label": "Calls", "protocol": "HTTPS/JSON"},
+    {"from": "admin", "to": "gw", "label": "Calls", "protocol": "HTTPS/JSON"},
+    {"from": "gw", "to": "catalog", "label": "Routes /products", "protocol": "gRPC"},
+    {"from": "gw", "to": "cart", "label": "Routes /cart", "protocol": "gRPC"},
+    {"from": "gw", "to": "orders", "label": "Routes /orders", "protocol": "gRPC"},
+    {"from": "catalog", "to": "catdb", "label": "Reads/writes", "protocol": "SQL"},
+    {"from": "cart", "to": "redis", "label": "Stores carts", "protocol": "RESP"},
+    {"from": "orders", "to": "orddb", "label": "Stores orders", "protocol": "SQL"},
+    {"from": "orders", "to": "pay", "label": "Charges", "protocol": "gRPC"},
+    {"from": "pay", "to": "stripe", "label": "Creates payment", "protocol": "HTTPS"},
+    {"from": "orders", "to": "bus", "label": "Publishes OrderPlaced", "style": "async"},
+    {"from": "catalog", "to": "bus", "label": "Publishes ProductChanged", "style": "async"},
+    {"from": "bus", "to": "notify", "label": "Consumes", "style": "async"},
+    {"from": "bus", "to": "search", "label": "Consumes", "style": "async"},
+    {"from": "search", "to": "es", "label": "Indexes into", "protocol": "HTTPS"},
+    {"from": "notify", "to": "mail", "label": "Sends e-mail", "protocol": "HTTPS"},
+    {"from": "catalog", "to": "es", "label": "Searches", "protocol": "HTTPS"}
+  ]
+}

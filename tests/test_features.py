@@ -299,5 +299,55 @@ class TestLabelPlacement(unittest.TestCase):
         self.assertIn("cross each other", issues)
 
 
+class TestLargeDiagrams(unittest.TestCase):
+    ECO = os.path.join(ROOT, "examples", "ecommerce-platform.json")
+
+    def gen(self, spec_path, *extra):
+        out = os.path.join(tempfile.mkdtemp(), "d")
+        r = subprocess.run([sys.executable, GEN, spec_path, "-o", out, *extra],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with open(out + ".mmd", encoding="utf-8") as f:
+            mmd = f.read()
+        return out, mmd
+
+    def frontmatter(self, mmd):
+        return mmd.split("---")[1]
+
+    def test_elk_turns_on_above_twelve_boxes(self):
+        _, mmd = self.gen(self.ECO)
+        self.assertIn("config:\n  layout: elk", self.frontmatter(mmd))
+        _, small = self.gen(ARCH)
+        self.assertNotIn("config:", self.frontmatter(small))
+
+    def test_layout_can_be_forced_or_removed(self):
+        _, mmd = self.gen(ARCH, "--mermaid-layout", "dagre")
+        self.assertIn("layout: dagre", self.frontmatter(mmd))
+        _, mmd = self.gen(self.ECO, "--mermaid-layout", "none")
+        self.assertNotIn("config:", self.frontmatter(mmd))
+        spec = read_json(ARCH)
+        spec["mermaid_layout"] = "fast"
+        path = os.path.join(tempfile.mkdtemp(), "bad.json")
+        with open(path, "w") as f:
+            json.dump(spec, f)
+        r = subprocess.run([sys.executable, GEN, path, "-o", path[:-5]], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)
+
+    def test_sibling_boundaries_and_outsiders_stay_apart(self):
+        out, _ = self.gen(self.ECO)
+        doc = read_json(out + ".excalidraw")
+        by = {e["id"]: e for e in doc["elements"]}
+
+        def box(e):
+            return e["x"], e["y"], e["x"] + e["width"], e["y"] + e["height"]
+
+        def meet(a, b):
+            return min(a[2], b[2]) > max(a[0], b[0]) and min(a[3], b[3]) > max(a[1], b[1])
+        self.assertFalse(meet(box(by["boundary-shop"]), box(by["boundary-data"])))
+        for ext in ("stripe", "mail"):
+            self.assertFalse(meet(box(by[ext]), box(by["boundary-aws"])), ext)
+        self.assertEqual(lint(doc), [])
+
+
 if __name__ == "__main__":
     unittest.main()

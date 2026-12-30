@@ -47,6 +47,7 @@ A spec describes the diagram. The generator handles layout, colors, legend, bind
 | `arrows` | `"elbow"` (default): right-angled Excalidraw elbow arrows, each in its own lane between columns. `"straight"`: diagonal lines |
 | `palette` | `"default"`, `"high-contrast"`, or a path (relative to the spec) to a palette JSON. `--palette` overrides it. See "Palettes" below |
 | `base` | Path to an existing `.excalidraw` to update (same as `--base`). See "Updating" below |
+| `mermaid_layout` | Layout engine requested in the `.mmd` frontmatter: `"auto"` (default: `elk` from 13 boxes up, nothing below), `"elk"`, `"dagre"`, or `"none"` (no `config` block). `--mermaid-layout` overrides it. See "Layout engine" in `formats.md` |
 
 ### Boundary fields
 | Field | Description |
@@ -57,6 +58,8 @@ A spec describes the diagram. The generator handles layout, colors, legend, bind
 | `color` | Border color (default gray `#868e96`) |
 
 A boundary wraps the nodes that point at it plus its child boundaries. Nodes should point at the **innermost** boundary they live in.
+
+The Excalidraw layout keeps boundaries honest: when an arrow goes from one boundary into a sibling, the sibling starts one column later, so the two rectangles never overlap; a box that doesn't belong to a boundary is moved out of its rectangle (an external API stays outside the cloud region). Arrows that skip columns run through the gaps between rows, or around the diagram when that tangles less.
 
 ### Node fields
 | Field | Required | Description |

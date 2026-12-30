@@ -107,6 +107,27 @@ flowchart LR
 - Quote labels that contain special characters (`/`, `(`, `:`).
 - **Quote the frontmatter title** if it contains `:` (`title: "Container diagram: X"`), or the YAML breaks.
 
+### Layout engine (large flowcharts)
+Above ~12 boxes the classic Dagre layout tangles edges; ELK keeps them shorter, with fewer crossings. The generator writes it into the frontmatter on its own (`mermaid_layout: "auto"`):
+```mermaid
+---
+title: "Container diagram: E-commerce Platform"
+config:
+  layout: elk
+---
+flowchart LR
+```
+Whether it takes effect depends on the renderer's Mermaid version. It is always safe: a renderer without ELK ignores it and uses its default layout, without errors.
+
+| Mermaid | Default layout | `layout: elk` |
+|---|---|---|
+| 11.x | dagre | only if the site registers `@mermaid-js/layout-elk` (GitLab, Docusaurus, Backstage and Obsidian plugins do or can) |
+| 12.x | elk (bundled) | works everywhere |
+| 13.x | layered (`dagre` is an alias of it) | only with `@mermaid-js/layout-elk` 13 registered; otherwise falls back to layered with a warning |
+
+To render it yourself with ELK: `npm i mermaid @mermaid-js/layout-elk`, then `mermaid.registerLayoutLoaders(elkLayouts)` before rendering. In mermaid.live, add the same `config` block.
+For FigJam (`Figma:generate_diagram`), generate with `--mermaid-layout none`: FigJam lays the diagram out itself.
+
 ### Sequence
 ```mermaid
 sequenceDiagram

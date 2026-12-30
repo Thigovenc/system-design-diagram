@@ -132,6 +132,14 @@ def lint(doc):
             if _inter(ba, bb) and not _nests(ba, bb) and not _nests(bb, ba):
                 issues.append(f"Boxes overlap: {name(a)} and {name(b)}. Give them different "
                               f"\"row\" or \"layer\" values in the spec.")
+    bounds = [e for e in els if e["type"] == "rectangle" and str(e["id"]).startswith("boundary-")]
+    for i, a in enumerate(bounds):
+        for b in bounds[i + 1:]:
+            ba, bb = _box(a), _box(b)
+            if _inter(ba, bb) and not _inside(ba, bb) and not _inside(bb, ba):
+                issues.append(f"Boundaries overlap: {a['id'][9:]} and {b['id'][9:]}. A box in one "
+                              f"of them looks like it belongs to the other; give their nodes "
+                              f"separate \"layer\" ranges or nest one in the other.")
     for e in els:
         c = by.get(e.get("containerId"))
         if e["type"] == "text" and c and c["type"] in SHAPES:

@@ -16,7 +16,7 @@ Feita para quem tem a solução na cabeça e não quer perder tempo alinhando ca
 - Gera a saída no formato certo:
   - **Excalidraw**: pelo conector, se houver, ou como arquivo `.excalidraw` gerado pelo script.
   - **FigJam**: pelo conector do Figma (`generate_diagram`) usando Mermaid.
-  - **Mermaid**: para README, PR, ADR, Notion ou Confluence.
+  - **Mermaid**: para README, PR, ADR, Notion ou Confluence. Fluxogramas grandes (13+ caixas) pedem o layout ELK, que renderizadores sem ele ignoram sem erro.
 - Parte da sua infraestrutura quando ela existe: `docker-compose.yml`, manifests do Kubernetes ou `terraform show -json` viram um rascunho de diagrama, com os palpites listados para você conferir.
 - Revisa o resultado com o checklist do C4 e lista as suposições que fez.
 
@@ -136,6 +136,7 @@ Os diagramas de sequência têm fragmentos UML (`alt`, `opt`, `loop`, `par`, `cr
 | [`assets/example-sequence.pt-BR.json`](system-design-diagram/assets/example-sequence.pt-BR.json) | Criação de pedido com `loop` de retentativas e `alt` aprovado/recusado |
 | [`examples/deployment-multi-az.json`](examples/deployment-multi-az.json) | Deployment em duas AZs dentro de uma VPC dentro de uma região (em inglês) |
 | [`examples/url-shortener.json`](examples/url-shortener.json) | Clássico de entrevista: leitura/escrita separadas, cache, analytics de cliques (em inglês) |
+| [`examples/ecommerce-platform.json`](examples/ecommerce-platform.json) | Diagrama grande: 18 containers, fronteiras irmãs, sistemas externos fora da região, Mermaid com ELK (em inglês) |
 
 ## Demo
 

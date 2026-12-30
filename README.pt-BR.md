@@ -1,5 +1,7 @@
 # system-design-diagram
 
+[![CI](https://github.com/Thigovenc/system-design-diagram/actions/workflows/ci.yml/badge.svg)](https://github.com/Thigovenc/system-design-diagram/actions/workflows/ci.yml)
+
 [English](README.md) · **Português (BR)**
 
 Agent Skill (formato `SKILL.md`) que transforma uma ideia de arquitetura, descrita em texto, código ou notas, em **diagramas de system design legíveis e no padrão de mercado**, prontos para **Excalidraw**, **FigJam** ou **Mermaid**.
@@ -73,7 +75,7 @@ Conectores opcionais que melhoram o resultado: **Excalidraw** (desenha direto no
 
 ## Usando o gerador sozinho
 
-Requer apenas Python 3.9+, sem dependências.
+Requer Python 3.11+ (o CI testa 3.11 e 3.13). O gerador não tem dependências; o importador precisa do PyYAML (`pip install pyyaml`) para arquivos compose e Kubernetes.
 
 ```bash
 python3 system-design-diagram/scripts/diagram_gen.py examples/url-shortener.json -o url-shortener
@@ -175,7 +177,23 @@ A rodada "com skill" instala a skill no `.claude/skills/` do workspace. Desinsta
 ## Testes
 
 ```bash
-python3 -m unittest discover tests
+python3 -m unittest discover tests                              # uns 20 s
+RANDOM_SEEDS=300 python3 -m unittest tests.test_random_layouts  # mais layouts aleatórios
+```
+
+Além dos exemplos fixos, `tests/test_random_layouts.py` gera arquiteturas aleatórias (fronteiras aninhadas, filas com workers, callbacks, sistemas externos, rótulos de qualquer tamanho). Ele exige que todas gerem um arquivo válido e que pelo menos 85% saiam sem nenhum problema de layout (hoje são uns 92%). `python3 tests/random_specs.py 300` lista o que o lint ainda encontra, agrupado por tipo.
+
+O [CI](.github/workflows/ci.yml) roda a cada push:
+- os testes em Python 3.11 e 3.13, com 300 layouts aleatórios;
+- todas as saídas Mermaid validadas no Mermaid 11 e no 13;
+- a checagem da especificação Agent Skills;
+- os exemplos renderizados em PNG no Chromium;
+- o build do pacote `.skill`.
+
+Para publicar uma versão com a skill empacotada, envie uma tag:
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0     # gera dist/system-design-diagram.skill e publica
 ```
 
 ## Exemplo de prompt

@@ -1,0 +1,39 @@
+name: Release
+
+# Push a tag like v1.2.0 to publish a release with the packaged skill attached:
+#   git tag v1.2.0 && git push origin v1.2.0
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install pyyaml
+      - name: Tests
+        run: python -m unittest discover tests
+      - name: Validate the skill
+        run: |
+          pip install "git+https://github.com/agentskills/agentskills#subdirectory=skills-ref"
+          skills-ref validate system-design-diagram
+      - name: Build the .skill package
+        run: tools/build-skill.sh
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/system-design-diagram.skill dist/system-design-diagram.skill.sha256 \
+            --title "$GITHUB_REF_NAME" --generate-notes \
+            --notes "Download **system-design-diagram.skill** and upload it as a skill in Claude, or copy the \`system-design-diagram/\` folder into \`~/.claude/skills/\` for Claude Code. Checksum in the .sha256 file."

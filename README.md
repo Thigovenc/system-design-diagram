@@ -1,5 +1,7 @@
 # system-design-diagram
 
+[![CI](https://github.com/Thigovenc/system-design-diagram/actions/workflows/ci.yml/badge.svg)](https://github.com/Thigovenc/system-design-diagram/actions/workflows/ci.yml)
+
 **English** · [Português (BR)](README.pt-BR.md)
 
 An Agent Skill (`SKILL.md` format) that turns an architecture idea, described in plain text, code or notes, into **clear, market-standard system design diagrams**, ready for **Excalidraw**, **FigJam** or **Mermaid**.
@@ -80,7 +82,7 @@ Optional connectors that improve the result: **Excalidraw** (draws straight into
 
 ## Using the generator on its own
 
-Python 3.9+ only, no dependencies.
+Python 3.11+ (CI tests 3.11 and 3.13). The generator has no dependencies; the importer needs PyYAML (`pip install pyyaml`) for compose and Kubernetes files.
 
 ```bash
 python3 system-design-diagram/scripts/diagram_gen.py examples/url-shortener.json -o url-shortener
@@ -183,7 +185,23 @@ The "with skill" run installs the skill into the workspace's `.claude/skills/`. 
 ## Tests
 
 ```bash
-python3 -m unittest discover tests
+python3 -m unittest discover tests                              # about 20 s
+RANDOM_SEEDS=300 python3 -m unittest tests.test_random_layouts  # more random layouts
+```
+
+Besides fixed examples, `tests/test_random_layouts.py` generates random architectures (nested boundaries, queues with workers, callbacks, external systems, labels of any length) and requires every one to produce a valid file and at least 85% to come out with no layout problems (about 92% today). `python3 tests/random_specs.py 300` lists what the lint still finds, grouped by kind.
+
+[CI](.github/workflows/ci.yml) runs on every push:
+- the tests on Python 3.11 and 3.13, with 300 random layouts;
+- every Mermaid output parsed with Mermaid 11 and 13;
+- the Agent Skills spec check;
+- the examples rendered to PNG in Chromium;
+- the `.skill` package build.
+
+To publish a release with the packaged skill attached, push a tag:
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0     # builds dist/system-design-diagram.skill and publishes it
 ```
 
 ## Example prompt

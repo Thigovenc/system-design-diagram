@@ -16,3 +16,4 @@ docs/demo/arch*.excalidraw
 docs/demo/steps*.json
 docs/demo/still*.jpg
 evals/results/
+dist/

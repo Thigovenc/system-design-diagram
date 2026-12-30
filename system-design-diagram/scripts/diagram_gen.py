@@ -297,15 +297,14 @@ def place_edge_labels(els):
             for oid, r in routes.items():
                 if oid != a["id"] and any(_seg_rect(r[k], r[k + 1], box) for k in range(len(r) - 1)):
                     c += 1
-            ends = {(a.get(k) or {}).get("elementId") for k in ("startBinding", "endBinding")}
             for e in els:
-                if e["id"] in ends or e["type"] not in ("rectangle", "ellipse") \
+                if e["type"] not in ("rectangle", "ellipse", "diamond") \
                         or str(e["id"]).startswith(("legend", "boundary")) \
                         or not e.get("boundElements") or e.get("backgroundColor") == "transparent":
                     continue
-                if min(box[2], e["x"] + e["width"]) > max(box[0], e["x"]) and \
-                        min(box[3], e["y"] + e["height"]) > max(box[1], e["y"]):
-                    c += 2
+                if min(box[2], e["x"] + e["width"]) + 2 > max(box[0], e["x"]) and \
+                        min(box[3], e["y"] + e["height"]) + 2 > max(box[1], e["y"]):
+                    c += 2                           # any box, its own two included
             for pb in placed:
                 if min(box[2], pb[2]) > max(box[0], pb[0]) - 4 and min(box[3], pb[3]) > max(box[1], pb[1]) - 4:
                     c += 2
@@ -409,9 +408,10 @@ def _longest_path(ids, dag, explicit, minimum):
     return layer, out
 
 
-def _sibling_order(nodes, dag, boundaries):
-    """Pairs (A, B) of sibling boundaries with an arrow from inside A to inside B, keeping
-    only pairs that don't close a cycle (the first direction seen wins)."""
+def _sibling_order(nodes, dag, boundaries, layer=None):
+    """Pairs (A, B) of sibling boundaries with arrows from inside A to inside B. Between two
+    siblings the direction most arrows take wins; on a tie, the one whose boxes start
+    further left. Pairs that would close a cycle are dropped."""
     bparent = {b["id"]: b.get("parent") if b.get("parent") in {x["id"] for x in boundaries}
                else None for b in boundaries}
 
@@ -424,7 +424,25 @@ def _sibling_order(nodes, dag, boundaries):
         return out[::-1]                     # outermost first
 
     where = {n["id"]: chain(n.get("boundary")) for n in nodes}
-    succ, pairs = defaultdict(set), []
+    count, first = defaultdict(int), {}
+    for u, v in dag:
+        cu, cv = where.get(u, []), where.get(v, [])
+        k = 0
+        while k < len(cu) and k < len(cv) and cu[k] == cv[k]:
+            k += 1
+        if k < len(cu) and k < len(cv):      # first boundaries where the two chains differ
+            count[(cu[k], cv[k])] += 1
+    start = defaultdict(lambda: 10 ** 6)
+    if layer:
+        for n in nodes:
+            for b in where[n["id"]]:
+                start[b] = min(start[b], layer.get(n["id"], 0))
+    pairs = []
+    for (a, b), n in count.items():
+        back = count.get((b, a), 0)
+        if n > back or (n == back and (start[a], a) < (start[b], b)):
+            pairs.append((n - back, a, b))
+    succ, out = defaultdict(set), []
 
     def reaches(x, y, seen=None):
         seen = seen or set()
@@ -433,17 +451,11 @@ def _sibling_order(nodes, dag, boundaries):
         seen.add(x)
         return any(reaches(z, y, seen) for z in succ[x] if z not in seen)
 
-    for u, v in dag:
-        cu, cv = where.get(u, []), where.get(v, [])
-        k = 0
-        while k < len(cu) and k < len(cv) and cu[k] == cv[k]:
-            k += 1
-        if k < len(cu) and k < len(cv):      # first boundaries where the two chains differ
-            a, b = cu[k], cv[k]
-            if b not in succ[a] and not reaches(b, a):
-                succ[a].add(b)
-                pairs.append((a, b))
-    return pairs
+    for _, a, b in sorted(pairs, key=lambda p: -p[0]):   # strongest first
+        if not reaches(b, a):
+            succ[a].add(b)
+            out.append((a, b))
+    return out
 
 
 def compute_layers(nodes, edges, boundaries=()):
@@ -482,7 +494,7 @@ def compute_layers(nodes, edges, boundaries=()):
     # Sibling boundaries never share a column: a boundary that an arrow enters from a
     # sibling starts one column after that sibling ends. Otherwise their rectangles,
     # which span every column their members use, overlap.
-    order = _sibling_order(nodes, dag, boundaries)
+    order = _sibling_order(nodes, dag, boundaries, layer)
     if order:
         members = defaultdict(set)
         bparent = {b["id"]: b.get("parent") for b in boundaries}
@@ -493,6 +505,12 @@ def compute_layers(nodes, edges, boundaries=()):
                 members[b].add(n["id"])
                 seen.add(b)
                 b = bparent.get(b)
+        # Once A comes before B, an arrow from B back into A (a callback, a reply) is a
+        # backward arrow: it must not push A's boxes after B's, or the two rules fight
+        back = {(u, v) for a, b in order for u, v in dag if u in members[b] and v in members[a]}
+        if back:
+            dag = [d for d in dag if d not in back]
+            layer, out = _longest_path(ids, dag, explicit, minimum)
         for _ in range(len(boundaries) + 1):
             changed = False
             for a, b in order:
@@ -771,12 +789,21 @@ def _keep_out_of_foreign_boundaries(spec, pos, chains):
     if not spec.get("boundaries"):
         return pos
     pos = dict(pos)
+    parent = {b["id"]: b.get("parent") for b in spec["boundaries"]}
+    direction = {}                    # a box keeps moving the way it first moved
+
+    def sibling_conflict(nid, bid):
+        # the box lives in a sibling of bid: the column order separates those; moving
+        # boxes of two siblings out of each other would only stretch both
+        return any(parent.get(c) == parent.get(bid) for c in chains[nid])
+
     for _ in range(4 * len(pos)):
         rects, _ = _boundary_rects(spec, pos)
         hit = None
         for nid, (x, y, w, h) in pos.items():
             for bid, (rx, ry, rw, rh) in rects.items():
-                if bid not in chains[nid] and x < rx + rw and rx < x + w and y < ry + rh and ry < y + h:
+                if bid not in chains[nid] and not sibling_conflict(nid, bid) \
+                        and x < rx + rw and rx < x + w and y < ry + rh and ry < y + h:
                     hit = (nid, ry, ry + rh)
                     break
             if hit:
@@ -786,8 +813,10 @@ def _keep_out_of_foreign_boundaries(spec, pos, chains):
         nid, top, bottom = hit
         x, y, w, h = pos[nid]
         down, up = bottom + GAP_Y / 2, top - GAP_Y / 2 - h
-        new_y = down if down - y <= y - up else up
-        step = 1 if new_y >= y else -1
+        if nid not in direction:
+            direction[nid] = 1 if down - y <= y - up else -1
+        new_y = down if direction[nid] > 0 else up
+        step = direction[nid]
         while any(o != nid and _overlaps((x, new_y, w, h), pos[o]) for o in pos):
             new_y += step * 20
         pos[nid] = (x, new_y, w, h)
@@ -1028,6 +1057,275 @@ def _seg_hits_box(p, q, box, pad=8):
         if x0 < px < x1 and y0 < py < y1:
             return True
     return False
+
+
+# --- Repair pass: rip up and reroute -----------------------------------------------------
+# Arrows are routed one at a time, each seeing only the ones before it. Afterwards, every
+# arrow that crosses a box or runs on top of another one is drawn again: candidate routes
+# with the same two ends are scored against all the other arrows, and the best one stays.
+REPAIR_BOX = 100000     # a route through a box
+REPAIR_STACK = 20000    # running on top of another arrow (closer than 8px for > 30px)
+REPAIR_HUG = 400        # running alongside one (closer than 16px)
+REPAIR_CROSS = 120      # crossing one
+REPAIR_BEND = 40
+LANE_STEP = 18
+_DIR = {"R": (1, 0), "L": (-1, 0), "B": (0, 1), "T": (0, -1)}
+
+
+def _clean(route):
+    """Drop repeated points and middle points of straight runs."""
+    out = []
+    for p in route:
+        if out and abs(p[0] - out[-1][0]) < 0.5 and abs(p[1] - out[-1][1]) < 0.5:
+            continue
+        out.append(p)
+    k = 1
+    while k < len(out) - 1:
+        a, b, c = out[k - 1], out[k], out[k + 1]
+        if (abs(a[0] - b[0]) < 0.5 and abs(b[0] - c[0]) < 0.5) or \
+                (abs(a[1] - b[1]) < 0.5 and abs(b[1] - c[1]) < 0.5):
+            out.pop(k)
+        else:
+            k += 1
+    return out
+
+
+def _leaves_right(route, s_side, t_side):
+    """First segment heads out of the start side; last one heads into the end side."""
+    if len(route) < 2:
+        return False
+    (ax, ay), (bx, by) = route[0], route[1]
+    dx, dy = _DIR[s_side]
+    if (bx - ax) * dx + (by - ay) * dy <= 0 or (dx and abs(by - ay) > 0.5) or (dy and abs(bx - ax) > 0.5):
+        return False
+    (ax, ay), (bx, by) = route[-2], route[-1]
+    dx, dy = _DIR[t_side]                         # arriving means moving against the side
+    if (bx - ax) * -dx + (by - ay) * -dy <= 0 or (dx and abs(by - ay) > 0.5) or (dy and abs(bx - ax) > 0.5):
+        return False
+    return all(abs(route[k][0] - route[k + 1][0]) < 0.5 or abs(route[k][1] - route[k + 1][1]) < 0.5
+               for k in range(len(route) - 1))
+
+
+def _segments_cost(route, others, boxes, own):
+    """Score a route against the other arrows' segments and the boxes."""
+    cost = sum(math.dist(route[k], route[k + 1]) for k in range(len(route) - 1))
+    cost += REPAIR_BEND * (len(route) - 2)
+    for k in range(len(route) - 1):
+        p1, p2 = route[k], route[k + 1]
+        for bid, (x, y, w, h) in boxes.items():
+            if bid in own:
+                hit = _seg_rect(p1, p2, (x + 1, y + 1, x + w - 1, y + h - 1))
+            else:
+                hit = _seg_rect(p1, p2, (x - 8, y - 8, x + w + 8, y + h + 8))
+            if hit:
+                cost += REPAIR_BOX
+        horiz = abs(p1[1] - p2[1]) < 0.5
+        for r in others:
+            for j in range(len(r) - 1):
+                q1, q2 = r[j], r[j + 1]
+                q_h = abs(q1[1] - q2[1]) < 0.5
+                if horiz == q_h:
+                    ax_ = 1 if horiz else 0          # the coordinate that stays fixed
+                    d = abs(p1[ax_] - q1[ax_])
+                    if d < 16:
+                        o = 1 - ax_
+                        lo = max(min(p1[o], p2[o]), min(q1[o], q2[o]))
+                        hi = min(max(p1[o], p2[o]), max(q1[o], q2[o]))
+                        if hi - lo > 30:
+                            cost += REPAIR_STACK if d < 8 else REPAIR_HUG
+                else:
+                    h1, h2, v1, v2 = (p1, p2, q1, q2) if horiz else (q1, q2, p1, p2)
+                    if min(h1[0], h2[0]) < v1[0] < max(h1[0], h2[0]) and \
+                            min(v1[1], v2[1]) < h1[1] < max(v1[1], v2[1]):
+                        cost += REPAIR_CROSS
+    return cost
+
+
+def _candidate_routes(s, s_side, t, t_side, boxes, lanes_hint):
+    """Orthogonal routes from s to t that leave and arrive on the right sides."""
+    xs = [b[0] for b in boxes.values()] + [b[0] + b[2] for b in boxes.values()]
+    ys = [b[1] for b in boxes.values()] + [b[1] + b[3] for b in boxes.values()]
+    top, bottom, left, right = min(ys), max(ys), min(xs), max(xs)
+
+    def free_lines(axis):
+        """Coordinates between boxes along an axis (gap centres) plus outside lines."""
+        spans = sorted((b[axis] - 10, b[axis] + b[axis + 2] + 10) for b in boxes.values())
+        out, cur = [], None
+        for a, b in spans:
+            if cur is not None and a > cur + 20:
+                mid = (cur + a) / 2
+                out += [mid, mid - LANE_STEP, mid + LANE_STEP]
+            cur = b if cur is None else max(cur, b)
+        lo, hi = (top, bottom) if axis == 1 else (left, right)
+        out += [lo - 40 - k * LANE_STEP for k in range(3)] + [hi + 40 + k * LANE_STEP for k in range(3)]
+        return out
+
+    gy, gx = free_lines(1), free_lines(0)
+    near_s = [s[0] + _DIR[s_side][0] * d for d in (20, 38, 56, 74)] if s_side in "LR" else \
+             [s[1] + _DIR[s_side][1] * d for d in (20, 38, 56, 74)]
+    near_t = [t[0] + _DIR[t_side][0] * d for d in (20, 38, 56, 74)] if t_side in "LR" else \
+             [t[1] + _DIR[t_side][1] * d for d in (20, 38, 56, 74)]
+    def nearest(lines, v, k=3):
+        return sorted(set(lines), key=lambda c: abs(c - v))[:k]
+
+    cands = []
+    # Two-lane routes for any pair of sides: out of the box, into the nearest column gap
+    # (or row gap), along a free line or around the whole diagram, back through the gap
+    # next to the other end, and in.
+    s_out = near_s[:2]
+    t_in = near_t[:2]
+    if s_side in "TB":
+        gaps_s, gaps_t = nearest(gx, s[0]), nearest(gx, t[0])
+        for y1 in s_out:
+            for x1 in gaps_s:
+                for y in gy:
+                    for x2 in gaps_t:
+                        if t_side in "TB":
+                            for y2 in t_in:
+                                cands.append([s, (s[0], y1), (x1, y1), (x1, y), (x2, y), (x2, y2), (t[0], y2), t])
+                        else:
+                            cands.append([s, (s[0], y1), (x1, y1), (x1, y), (x2, y), (x2, t[1]), t])
+    else:
+        gaps_s, gaps_t = nearest(gy, s[1]), nearest(gy, t[1])
+        for x1 in s_out:
+            for y1 in gaps_s:
+                for x in gx:
+                    for y2 in gaps_t:
+                        if t_side in "LR":
+                            for x2 in t_in:
+                                cands.append([s, (x1, s[1]), (x1, y1), (x, y1), (x, y2), (x2, y2), (x2, t[1]), t])
+                        else:
+                            cands.append([s, (x1, s[1]), (x1, y1), (x, y1), (x, y2), (t[0], y2), t])
+    if s_side in "LR" and t_side in "LR":
+        for x in set(gx + near_s + near_t + lanes_hint):
+            cands.append([s, (x, s[1]), (x, t[1]), t])
+        for x1 in near_s:
+            for x2 in near_t:
+                for y in gy:
+                    cands.append([s, (x1, s[1]), (x1, y), (x2, y), (x2, t[1]), t])
+    elif s_side in "TB" and t_side in "TB":
+        for y in set(gy + near_s + near_t):
+            cands.append([s, (s[0], y), (t[0], y), t])
+        for y1 in near_s:
+            for y2 in near_t:
+                for x in gx:
+                    cands.append([s, (s[0], y1), (x, y1), (x, y2), (t[0], y2), t])
+    elif s_side in "LR":                                  # horizontal out, vertical in
+        cands.append([s, (t[0], s[1]), t])
+        for x1 in near_s:
+            for y in near_t + gy:
+                cands.append([s, (x1, s[1]), (x1, y), (t[0], y), t])
+    else:                                                 # vertical out, horizontal in
+        cands.append([s, (s[0], t[1]), t])
+        for y1 in near_s:
+            for x in near_t + gx:
+                cands.append([s, (s[0], y1), (x, y1), (x, t[1]), t])
+    return [r for r in (_clean(c) for c in cands) if _leaves_right(r, s_side, t_side)]
+
+
+def repair_routes(els, pos, nodes):
+    """Reroute arrows that cross boxes or sit on other arrows (see the notes above)."""
+    boxes = {}
+    for nid, (x, y, w, h) in pos.items():
+        lid = LID_H / 2 if _is_cylinder(nodes[nid]) else 0
+        boxes[nid] = (x, y - lid, w, h + lid)
+    arrows = [e for e in els if e["type"] == "arrow" and e.get("elbowed")]
+    if not arrows:
+        return
+    route = {a["id"]: [(a["x"] + p[0], a["y"] + p[1]) for p in a["points"]] for a in arrows}
+    owner = lambda b: b["elementId"].removesuffix("-lid")          # noqa: E731
+
+    def side_of(fp):
+        fx, fy = fp
+        return "L" if fx <= 0.01 else "R" if fx >= 0.99 else "T" if fy <= 0.01 else "B"
+
+    def cost_of(aid, r):
+        a = by[aid]
+        own = {owner(a["startBinding"]), owner(a["endBinding"])}
+        return _segments_cost(r, [route[o] for o in route if o != aid], boxes, own)
+
+    by = {a["id"]: a for a in arrows}
+    for _ in range(3):
+        improved = False
+        for a in sorted(arrows, key=lambda a: -cost_of(a["id"], route[a["id"]])):
+            aid = a["id"]
+            current = cost_of(aid, route[aid])
+            length = sum(math.dist(route[aid][k], route[aid][k + 1]) for k in range(len(route[aid]) - 1))
+            if current - length - REPAIR_BEND * (len(route[aid]) - 2) < REPAIR_HUG:
+                continue                                  # nothing serious to fix
+            s_side = side_of(a["startBinding"]["fixedPoint"])
+            t_side = side_of(a["endBinding"]["fixedPoint"])
+            r0 = route[aid]
+            hint = [p[0] for p in r0[1:-1]]
+            best, best_cost = None, current
+            for cand in _candidate_routes(r0[0], s_side, r0[-1], t_side, boxes, hint):
+                c = cost_of(aid, cand)
+                if c < best_cost - 1:
+                    best, best_cost = cand, c
+            if best:
+                route[aid] = best
+                improved = True
+        if not improved:
+            break
+    # Label pass: an arrow whose label has no clear spot anywhere along it (every position
+    # sits on another line or on a box) tries the other routes, accepting a somewhat longer
+    # one if its label then fits
+    els_by = {e["id"]: e for e in els}
+    label_of = {}
+    for a in arrows:
+        lab = next((els_by[b["id"]] for b in a.get("boundElements") or []
+                    if els_by.get(b["id"], {}).get("type") == "text"), None)
+        if lab:
+            label_of[a["id"]] = (lab["width"], lab["height"])
+
+    def label_trouble(aid, r):
+        if aid not in label_of:
+            return 0
+        w, h = label_of[aid]
+        others = [route[o] for o in route if o != aid]
+        best = None
+        for _, q in _label_options(r, w, h):
+            box = (q[0] - w / 2 - 2, q[1] - h / 2 - 2, q[0] + w / 2 + 2, q[1] + h / 2 + 2)
+            c = sum(1 for o in others for k in range(len(o) - 1) if _seg_rect(o[k], o[k + 1], box))
+            c += sum(2 for (x, y, bw, bh) in boxes.values()
+                     if min(box[2], x + bw) + 6 > max(box[0], x) and min(box[3], y + bh) + 6 > max(box[1], y))
+            if best is None or c < best:
+                best = c
+            if c == 0:
+                return 0
+        return best or 0
+
+    for a in arrows:
+        aid = a["id"]
+        trouble = label_trouble(aid, route[aid])
+        if not trouble:
+            continue
+        base_cost = cost_of(aid, route[aid])
+        s_side = side_of(a["startBinding"]["fixedPoint"])
+        t_side = side_of(a["endBinding"]["fixedPoint"])
+        r0 = route[aid]
+        scored = []
+        for cand in _candidate_routes(r0[0], s_side, r0[-1], t_side, boxes, [p[0] for p in r0[1:-1]]):
+            c = cost_of(aid, cand)
+            if c <= base_cost + 800:                  # no new box hits or stacking
+                scored.append((c, cand))
+        best = None
+        for c, cand in sorted(scored, key=lambda x: x[0])[:150]:
+            lt = label_trouble(aid, cand)
+            if lt < trouble and (best is None or (lt, c) < best[:2]):
+                best = (lt, c, cand)
+                if lt == 0:
+                    break
+        if best:
+            route[aid] = best[2]
+
+    for a in arrows:
+        r = route[a["id"]]
+        sx, sy = r[0]
+        a["x"], a["y"] = sx, sy
+        a["points"] = [[px - sx, py - sy] for px, py in r]
+        a["width"] = max(p[0] for p in a["points"]) - min(p[0] for p in a["points"])
+        a["height"] = max(p[1] for p in a["points"]) - min(p[1] for p in a["points"])
 
 
 def _route_cost(route, drawn):
@@ -1396,6 +1694,8 @@ def build_architecture(spec, t, base=None):
     for el in els:
         if el["id"] in bound_refs:
             el["boundElements"] = bound_refs[el["id"]]
+    if elbow:
+        repair_routes(els, pos, nodes)
     place_edge_labels(els)
 
     # title above everything (including routed arrows and boundaries)

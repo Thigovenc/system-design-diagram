@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install pyyaml
+      - name: Unit tests (generator, importers, icons, lint, evals grader)
+        run: python -m unittest discover tests -v
+      - name: Random layouts (300 seeds)
+        if: matrix.python == '3.13'
+        run: RANDOM_SEEDS=300 python -m unittest tests.test_random_layouts -v
+
+  mermaid:
+    name: Mermaid ${{ matrix.mermaid }} parses every output
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mermaid: ["11", "13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install pyyaml
+      - name: Generate every Mermaid output
+        run: tests/mermaid/generate-all.sh "$RUNNER_TEMP/mmd"
+      - name: Install Mermaid ${{ matrix.mermaid }}
+        working-directory: tests/mermaid
+        run: npm install --no-save "mermaid@${{ matrix.mermaid }}" jsdom
+      - name: Parse
+        run: node tests/mermaid/parse.mjs "$RUNNER_TEMP"/mmd/*.mmd system-design-diagram/assets/*.mmd
+
+  skill:
+    name: Skill spec, render and package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate against the Agent Skills spec
+        run: |
+          pip install "git+https://github.com/agentskills/agentskills#subdirectory=skills-ref"
+          skills-ref validate system-design-diagram
+      - name: Render the examples in Chromium (Excalidraw exportToSvg)
+        run: |
+          pip install pyyaml playwright
+          python -m playwright install --with-deps chromium
+          mkdir -p "$RUNNER_TEMP/png"
+          for spec in system-design-diagram/assets/example-architecture.json examples/*.json; do
+            name="$(basename "$spec" .json)"
+            python3 system-design-diagram/scripts/diagram_gen.py "$spec" -o "$RUNNER_TEMP/png/$name" --only excalidraw
+            python3 system-design-diagram/scripts/render_png.py "$RUNNER_TEMP/png/$name.excalidraw" -o "$RUNNER_TEMP/png/$name.png"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rendered-examples
+          path: ${{ runner.temp }}/png/*.png
+      - name: Build the .skill package
+        run: tools/build-skill.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: system-design-diagram.skill
+          path: dist/

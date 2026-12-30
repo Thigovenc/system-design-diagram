@@ -53,9 +53,9 @@ For interviews or design reviews, follow `references/interview-mode.md`.
 - Dashed boundaries for system, VPC, region, AZ, bounded context, team. Nest them with `parent` (Region > VPC > AZ), at most 2–3 levels.
 
 ### 4. Produce the right format
-See `references/formats.md`. Quick decision:
-1. **Excalidraw connector available** → read its `read_me` and draw there using the conventions above.
-2. **Figma connector available and the user wants FigJam** → write Mermaid and call `generate_diagram`. Supported: flowchart, sequenceDiagram, stateDiagram-v2, erDiagram. **No emojis**. Native C4 isn't supported, so use flowchart + subgraph. To iterate, reuse the `fileKey`.
+See `references/formats.md`. Connector tools are named `Server:tool` below; some clients show them with a prefix instead (e.g. `mcp__excalidraw__create_view`), so match on the tool name. Quick decision:
+1. **Excalidraw connector available** → call `Excalidraw:read_me` first, then draw with `Excalidraw:create_view` (and `Excalidraw:export_to_excalidraw` for a shareable link), using the conventions above.
+2. **Figma connector available and the user wants FigJam** → write Mermaid and call `Figma:generate_diagram`. Supported: flowchart, sequenceDiagram, stateDiagram-v2, erDiagram. **No emojis**. Native C4 isn't supported, so use flowchart + subgraph. To iterate, reuse the `fileKey`.
 3. **No connector** → write the spec (`references/spec-format.md`) and run:
    ```bash
    python3 scripts/diagram_gen.py spec.json -o <name>

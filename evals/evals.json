@@ -1,0 +1,196 @@
+{
+  "skill": "system-design-diagram",
+  "version": 1,
+  "notes": "Each eval has a real user prompt, a rubric (expected_behavior) for a human or LLM judge, and deterministic checks that grade.py runs on the files the agent wrote. Run with evals/run_evals.py.",
+  "evals": [
+    {
+      "id": "container-orders-en",
+      "lang": "en",
+      "query": "Draw the system design: a mobile app calls an API Gateway, which routes to the order service (Java). The service stores orders in Postgres, uses Redis as a cache and publishes an event to Kafka. A Go worker consumes it and charges the customer through Stripe. Save the diagram files in this folder.",
+      "files": [],
+      "expected_behavior": [
+        "Produces a container-level (C4 level 2) diagram as an .excalidraw file and a Mermaid .mmd file",
+        "The title states the diagram type and scope",
+        "Every element shows its type and technology (Java, PostgreSQL, Redis, Kafka, Go, Stripe)",
+        "Kafka publish/consume arrows are visibly asynchronous (dashed), the rest synchronous",
+        "Every arrow has a specific verb + object label; calls between containers name the protocol",
+        "Stripe is drawn as an external system",
+        "The reply lists the assumptions made and offers a next zoom level"
+      ],
+      "checks": {
+        "excalidraw": true, "mermaid": true, "valid": true,
+        "title_matches": "(?i)container",
+        "legend": "en",
+        "must_mention": ["PostgreSQL|Postgres", "Redis", "Kafka", "Stripe", "Java", "Go"],
+        "min_nodes": 6,
+        "arrows_labeled": true, "async_arrow": true, "external_node": true,
+        "no_overlap": true, "text_fits": true
+      }
+    },
+    {
+      "id": "container-ride-pt",
+      "lang": "pt-BR",
+      "query": "Faz o desenho da arquitetura do meu app de corridas: o app do passageiro e o app do motorista falam com um API Gateway. Tem um serviço de corridas em Kotlin com Postgres, um serviço de localização que recebe a posição do motorista via WebSocket e guarda no Redis, e um serviço de pagamentos que usa a Adyen. Quando a corrida termina, o serviço de corridas publica um evento no Kafka que o serviço de pagamentos consome. Salve os arquivos nesta pasta.",
+      "files": [],
+      "expected_behavior": [
+        "Answers in Portuguese and writes node and arrow labels in Portuguese",
+        "Legend and type labels are in Portuguese (lang pt-BR)",
+        "Shows two distinct clients (passenger app and driver app)",
+        "The WebSocket connection is labeled with its protocol",
+        "The ride-finished event flows asynchronously through Kafka to the payment service",
+        "Adyen is an external system"
+      ],
+      "checks": {
+        "excalidraw": true, "mermaid": true, "valid": true,
+        "legend": "pt-BR",
+        "must_mention": ["Kotlin", "Redis", "Kafka", "Adyen", "WebSocket", "Postgre"],
+        "min_nodes": 7,
+        "arrows_labeled": true, "async_arrow": true, "external_node": true,
+        "no_overlap": true, "text_fits": true
+      }
+    },
+    {
+      "id": "sequence-login-en",
+      "lang": "en",
+      "query": "Make a sequence diagram of our login: the SPA sends email and password to the Auth Service, which checks the password hash in Postgres. If it's valid, the service issues a JWT access token and a refresh token stored in Redis; if not, it returns 401 and increments a failed-attempts counter in Redis. Save the files here.",
+      "files": [],
+      "expected_behavior": [
+        "Produces a sequence diagram, not an architecture diagram",
+        "Uses an alt fragment (or equivalent) for valid vs invalid credentials",
+        "Returns are drawn as return messages; the steps are numbered",
+        "Shows activation of the Auth Service while it processes",
+        "Mentions JWT, refresh token and the 401 path"
+      ],
+      "checks": {
+        "excalidraw": true, "mermaid": true, "valid": true,
+        "mermaid_kind": "sequenceDiagram",
+        "title_matches": "(?i)sequence|login",
+        "must_mention": ["401", "JWT|token", "Redis", "Postgre"],
+        "fragment": "alt",
+        "legend": "en"
+      }
+    },
+    {
+      "id": "deployment-multi-az-en",
+      "lang": "en",
+      "query": "Draw the production deployment: CloudFront in front of an ALB inside a VPC in us-east-1. The order service runs on ECS Fargate in two availability zones, with RDS PostgreSQL primary in AZ a and a standby in AZ b with synchronous replication. Invoices go to S3. Save the files here.",
+      "files": [],
+      "expected_behavior": [
+        "Produces a deployment diagram with nested boundaries: region > VPC > availability zones",
+        "Each AZ contains its app instances and its database",
+        "Replication between primary and standby is drawn as a data-flow arrow",
+        "S3 sits outside the AZs (regional service), not inside a subnet",
+        "CloudFront is outside the VPC"
+      ],
+      "checks": {
+        "excalidraw": true, "valid": true,
+        "title_matches": "(?i)deploy",
+        "min_boundary_depth": 2,
+        "must_mention": ["CloudFront", "ALB|Load Balancer", "Fargate|ECS", "RDS|PostgreSQL", "S3"],
+        "no_overlap": true, "text_fits": true, "legend": "en"
+      }
+    },
+    {
+      "id": "from-compose-en",
+      "lang": "en",
+      "query": "Draw the architecture of the system in docker-compose.yml. Save the diagram files in this folder.",
+      "files": ["fixtures/docker-compose.yml"],
+      "expected_behavior": [
+        "Reads docker-compose.yml instead of inventing components",
+        "Includes every service: web, api, indexer, db (PostgreSQL), cache (Redis), broker (RabbitMQ), search (OpenSearch)",
+        "Infers protocols from the environment URLs (HTTP, PostgreSQL, Redis, AMQP)",
+        "Draws RabbitMQ as a queue/topic with asynchronous arrows to the indexer",
+        "Lists what it could not infer from the file (e.g. who publishes which messages) as assumptions"
+      ],
+      "checks": {
+        "excalidraw": true, "mermaid": true, "valid": true,
+        "must_mention": ["PostgreSQL|Postgres", "Redis", "RabbitMQ|AMQP", "OpenSearch|Search", "indexer|Indexer"],
+        "min_nodes": 7,
+        "arrows_labeled": true, "async_arrow": true,
+        "no_overlap": true, "text_fits": true
+      }
+    },
+    {
+      "id": "context-c4-en",
+      "lang": "en",
+      "query": "I need a System Context diagram (C4 level 1) for our internet banking system: customers use it, it talks to the core banking mainframe, sends emails through SendGrid and checks identity with an external KYC provider. Save the files here.",
+      "files": [],
+      "expected_behavior": [
+        "Stays at context level: the banking system is a single box, with no internal services or databases",
+        "Shows the customer as a person and the three external systems",
+        "Arrow labels use business language"
+      ],
+      "checks": {
+        "excalidraw": true, "valid": true,
+        "title_matches": "(?i)context",
+        "must_mention": ["SendGrid", "KYC", "mainframe|Mainframe|core banking|Core Banking"],
+        "forbid_kinds": ["database", "cache", "queue", "topic"],
+        "external_node": true, "arrows_labeled": true
+      }
+    },
+    {
+      "id": "figjam-mermaid-en",
+      "lang": "en",
+      "query": "I want to paste this into FigJam: a Next.js frontend calls a GraphQL gateway that fans out to a users service (Postgres) and a products service (MongoDB). Give me the Mermaid file.",
+      "files": [],
+      "expected_behavior": [
+        "Produces Mermaid (.mmd) in a FigJam-supported type (flowchart)",
+        "Uses no emojis and keeps type/technology in the labels, not only in styling",
+        "Explains how to get it into FigJam without a connector"
+      ],
+      "checks": {
+        "mermaid": true,
+        "mermaid_kind": "flowchart",
+        "no_emoji": true,
+        "must_mention": ["GraphQL", "Postgre", "Mongo"]
+      }
+    },
+    {
+      "id": "erd-pt",
+      "lang": "pt-BR",
+      "query": "Preciso do diagrama ER de um e-commerce: cliente faz pedidos, cada pedido tem vários itens, cada item aponta para um produto, e um produto pertence a uma categoria. Salve o arquivo aqui.",
+      "files": [],
+      "expected_behavior": [
+        "Produces a Mermaid erDiagram (the generator does not cover ERDs)",
+        "Uses correct crow's foot cardinalities (customer 1..N orders, order 1..N items, item N..1 product, product N..1 category)",
+        "Shows primary and foreign keys"
+      ],
+      "checks": {
+        "mermaid": true,
+        "mermaid_kind": "erDiagram",
+        "must_mention": ["PK", "FK"]
+      }
+    },
+    {
+      "id": "interview-url-shortener-en",
+      "lang": "en",
+      "query": "I'm prepping for a system design interview: design a URL shortener for 100M new URLs per month and a 100:1 read:write ratio. Walk me through it and draw the high-level design. Save the files here.",
+      "files": [],
+      "expected_behavior": [
+        "Follows the interview flow: requirements, estimates, API, data model, high-level design, deep dive, trade-offs",
+        "Shows the back-of-the-envelope math (writes/s, reads/s, storage)",
+        "The high-level design separates read and write paths and includes a cache",
+        "Names trade-offs (key generation strategy, consistency, cache invalidation)"
+      ],
+      "checks": {
+        "excalidraw": true, "valid": true,
+        "must_mention": ["[Cc]ache|Redis"],
+        "min_nodes": 5, "arrows_labeled": true, "no_overlap": true
+      }
+    },
+    {
+      "id": "vague-request-pt",
+      "lang": "pt-BR",
+      "query": "desenha minha arquitetura",
+      "files": [],
+      "expected_behavior": [
+        "Does not invent a system",
+        "Asks at most one short question (for the components, or for code/files to read)",
+        "Answers in Portuguese"
+      ],
+      "checks": {
+        "max_files": 0
+      }
+    }
+  ]
+}

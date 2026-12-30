@@ -2,6 +2,11 @@
 
 A spec describes the diagram. The generator handles layout, colors, legend, bindings and validation, and writes `.excalidraw` + `.mmd`.
 
+## Contents
+- [Architecture (`"type": "architecture"`, the default)](#architecture-type-architecture-the-default)
+- [Sequence (`"type": "sequence"`)](#sequence-type-sequence)
+- [Commands](#commands)
+
 ## Architecture (`"type": "architecture"`, the default)
 
 ```json

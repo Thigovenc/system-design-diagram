@@ -49,7 +49,8 @@ system-design-diagram/        ← a skill (copie esta pasta)
 └── assets/                   ← specs e saídas de exemplo
 examples/                     ← mais specs (URL shortener, deployment multi-AZ)
 docs/                         ← GIF de demonstração e script que o gera
-tests/                        ← testes do gerador
+evals/                        ← cenários de avaliação, avaliador e executor
+tests/                        ← testes do gerador e das avaliações
 ```
 
 ## Instalação
@@ -126,6 +127,31 @@ O GIF acima é gerado pelo próprio gerador e renderizado com o motor do Excalid
 ```bash
 docs/demo/build.sh
 ```
+
+## Avaliações
+
+A pasta `evals/` mede se a skill realmente ajuda, seguindo as [boas práticas de Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices): prompts reais, uma linha de base sem a skill e as mesmas tarefas em cada modelo que você pretende usar.
+
+- [`evals/evals.json`](evals/evals.json): 10 cenários em inglês e português: container, contexto, sequência com caminhos de falha, deployment multi-AZ, a partir de um `docker-compose.yml`, FigJam/Mermaid, ERD, modo entrevista e um pedido vago que deve receber uma pergunta em vez de um diagrama inventado. Cada um tem uma rubrica (`expected_behavior`) e verificações objetivas (`checks`).
+- [`evals/grade.py`](evals/grade.py) confere os arquivos que o agente gerou:
+  - o `.excalidraw` é válido;
+  - o título diz o tipo de diagrama;
+  - a legenda está no idioma certo;
+  - as setas têm rótulo e as assíncronas são tracejadas;
+  - as caixas não se sobrepõem e o texto cabe dentro delas;
+  - os boundaries estão aninhados quando o cenário exige;
+  - o tipo de Mermaid é o certo, sem emojis.
+- [`evals/run_evals.py`](evals/run_evals.py) roda cada cenário com e sem a skill, em um ou mais modelos, e gera um `results.json` e uma tabela comparativa.
+
+```bash
+python3 evals/run_evals.py --dry-run                              # mostra o plano
+python3 evals/run_evals.py --models haiku sonnet opus             # Claude Code (claude -p)
+python3 evals/run_evals.py --models sonnet --runs 3 --judge       # + juiz LLM para a rubrica
+python3 evals/run_evals.py --agent-cmd 'codex exec {prompt}'      # qualquer outro agente
+python3 evals/grade.py --eval from-compose-en --dir pasta/da/saida  # avalia uma pasta à mão
+```
+
+A rodada "com skill" instala a skill no `.claude/skills/` do workspace. Desinstale antes a cópia de `~/.claude/skills/`, senão a linha de base também vai carregá-la.
 
 ## Testes
 

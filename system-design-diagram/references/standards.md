@@ -2,6 +2,13 @@
 
 A summary of the standards the industry uses. Treat it as the source of truth when deciding *what* to draw and *how* to label it.
 
+## Contents
+- [1. C4 model (Simon Brown): the most widely adopted standard for software architecture](#1-c4-model-simon-brown-the-most-widely-adopted-standard-for-software-architecture)
+- [2. Azure Well-Architected Framework diagram catalog](#2-azure-well-architected-framework-diagram-catalog)
+- [3. arc42: where each diagram goes in the documentation](#3-arc42-where-each-diagram-goes-in-the-documentation)
+- [4. Cloud provider icons](#4-cloud-provider-icons)
+- [5. Other reference notations](#5-other-reference-notations)
+
 ## 1. C4 model (Simon Brown): the most widely adopted standard for software architecture
 
 C4 = Context, Containers, Components, Code. It is **notation-independent**: it doesn't require specific shapes or colors, but it does require everything to be explicit.

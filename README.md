@@ -56,7 +56,8 @@ system-design-diagram/        ← the skill (copy this folder)
 └── assets/                   ← example specs and outputs
 examples/                     ← more specs (URL shortener, multi-AZ deployment)
 docs/                         ← demo GIF and the script that builds it
-tests/                        ← generator tests
+evals/                        ← evaluation scenarios, grader and runner
+tests/                        ← generator and eval-harness tests
 ```
 
 ## Installation
@@ -134,6 +135,31 @@ The GIF above comes from the generator's own output, rendered with the Excalidra
 ```bash
 docs/demo/build.sh
 ```
+
+## Evaluations
+
+`evals/` measures whether the skill actually helps, following the [Agent Skills best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices): real prompts, a baseline without the skill, and the same tasks on every model you plan to use.
+
+- [`evals/evals.json`](evals/evals.json): 10 scenarios in English and Portuguese: container, context, sequence with failure paths, multi-AZ deployment, from a `docker-compose.yml`, FigJam/Mermaid, ERD, interview mode, and a vague request that should get a question instead of a made-up diagram. Each one has a rubric (`expected_behavior`) and objective `checks`.
+- [`evals/grade.py`](evals/grade.py) checks the files an agent wrote:
+  - the `.excalidraw` file is valid;
+  - the title states the diagram type;
+  - the legend is in the right language;
+  - arrows are labeled and async arrows are dashed;
+  - boxes don't overlap and text fits inside them;
+  - boundaries are nested when required;
+  - the right Mermaid type is used, with no emojis.
+- [`evals/run_evals.py`](evals/run_evals.py) runs every scenario with and without the skill, on one or more models, and writes `results.json` plus a comparison table.
+
+```bash
+python3 evals/run_evals.py --dry-run                              # see the plan
+python3 evals/run_evals.py --models haiku sonnet opus             # Claude Code (claude -p)
+python3 evals/run_evals.py --models sonnet --runs 3 --judge       # + LLM judge for the rubric
+python3 evals/run_evals.py --agent-cmd 'codex exec {prompt}'      # any other agent
+python3 evals/grade.py --eval from-compose-en --dir path/to/output  # grade one folder by hand
+```
+
+The "with skill" run installs the skill into the workspace's `.claude/skills/`. Uninstall it from `~/.claude/skills/` first, or the baseline will load it too.
 
 ## Tests
 

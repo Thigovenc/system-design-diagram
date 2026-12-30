@@ -1,0 +1,32 @@
+services:
+  web:
+    image: ghcr.io/acme/storefront-web:1.4
+    ports: ["443:3000"]
+    environment:
+      API_URL: http://api:8080
+    depends_on: [api]
+  api:
+    image: ghcr.io/acme/catalog-api:2.1
+    environment:
+      DATABASE_URL: postgres://catalog:secret@db:5432/catalog
+      REDIS_URL: redis://cache:6379/0
+      RABBITMQ_URL: amqp://guest:guest@broker:5672/
+      SEARCH_URL: http://search:9200
+    depends_on: [db, cache, broker, search]
+  indexer:
+    image: ghcr.io/acme/catalog-indexer:2.1
+    environment:
+      RABBITMQ_URL: amqp://guest:guest@broker:5672/
+      SEARCH_URL: http://search:9200
+    depends_on: [broker, search]
+  db:
+    image: postgres:16
+    volumes: [dbdata:/var/lib/postgresql/data]
+  cache:
+    image: redis:7-alpine
+  broker:
+    image: rabbitmq:3-management
+  search:
+    image: opensearchproject/opensearch:2
+volumes:
+  dbdata:

@@ -2,6 +2,17 @@
 
 The single source of these conventions. The generator (`scripts/diagram_gen.py`) implements exactly this; if you change it here, change `KINDS`, `EDGE_STYLES` and `I18N` there too.
 
+## Contents
+- [1. Elements (kind → shape, color, border)](#1-elements-kind--shape-color-border)
+- [2. Relationships (arrows)](#2-relationships-arrows)
+- [3. Groupings (boundaries)](#3-groupings-boundaries)
+- [4. Layout](#4-layout)
+- [5. Sequence diagrams (UML 2)](#5-sequence-diagrams-uml-2)
+- [6. ERD: crow's foot (Information Engineering)](#6-erd-crows-foot-information-engineering)
+- [7. State diagrams](#7-state-diagrams)
+- [8. Messaging vocabulary (Enterprise Integration Patterns)](#8-messaging-vocabulary-enterprise-integration-patterns)
+- [9. Accessibility and readability](#9-accessibility-and-readability)
+
 ## 1. Elements (kind → shape, color, border)
 
 Color signals **role**; it is never decoration. Every element also carries its type as text (`[Database: PostgreSQL]`), so the diagram stays readable in black and white and for color-blind readers.

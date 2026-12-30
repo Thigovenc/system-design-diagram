@@ -4,19 +4,25 @@ Preferred order for each destination:
 
 | Destination | 1st choice | 2nd choice | 3rd choice |
 |---|---|---|---|
-| **Excalidraw** | Excalidraw connector (MCP), if present in the session | `scripts/diagram_gen.py` → `.excalidraw` | Hand-written JSON following §1 |
-| **FigJam** | Figma connector (`generate_diagram`) with Mermaid | Mermaid pasted into a Mermaid plugin/import in FigJam | Excalidraw → export SVG/PNG → paste into FigJam |
+| **Excalidraw** | Excalidraw connector (`Excalidraw:create_view`), if present in the session | `scripts/diagram_gen.py` → `.excalidraw` | Hand-written JSON following §1 |
+| **FigJam** | Figma connector (`Figma:generate_diagram`) with Mermaid | Mermaid pasted into a Mermaid plugin/import in FigJam | Excalidraw → export SVG/PNG → paste into FigJam |
 | **README / PR / ADR / Notion / Confluence** | Mermaid in a code block | PlantUML / C4-PlantUML if the repo already uses it | — |
 | **Whiteboard / slides** | Excalidraw (exports PNG/SVG) | Rendered Mermaid | — |
 
 Always produce the `.mmd` (Mermaid) too: it's text, versionable, and a fallback for any tool.
+
+## Contents
+- [1. Excalidraw](#1-excalidraw)
+- [2. FigJam (Figma)](#2-figjam-figma)
+- [3. Mermaid](#3-mermaid)
+- [4. Other formats (if the user asks)](#4-other-formats-if-the-user-asks)
 
 ---
 
 ## 1. Excalidraw
 
 ### Through the connector (MCP)
-If the session has Excalidraw connector tools (names like `read_me`, `create_view`, `export_to_excalidraw`, checkpoints), **read the connector's `read_me` first** and use it to create/export the scene. Apply the same conventions from `notation.md` (colors, arrows, titles, legend).
+If the session has the Excalidraw connector (`Excalidraw:read_me`, `Excalidraw:create_view`, `Excalidraw:export_to_excalidraw`, `Excalidraw:save_checkpoint`, `Excalidraw:read_checkpoint`), **call `Excalidraw:read_me` first**, then create the scene with `Excalidraw:create_view` and export it with `Excalidraw:export_to_excalidraw` when the user wants a link. Apply the same conventions from `notation.md` (colors, arrows, titles, legend).
 
 ### Through the generator (no connector)
 ```bash
@@ -58,13 +64,13 @@ In Excalidraw: menu → Export image (PNG/SVG, optionally embedding the scene in
 
 FigJam **has no open file format to import**; don't invent one. Options:
 
-### Through the Figma connector (`generate_diagram`)
+### Through the Figma connector (`Figma:generate_diagram`)
 - The tool takes **Mermaid** and creates an editable diagram in FigJam.
 - Supported types: `flowchart`, `sequenceDiagram`, `stateDiagram`/`stateDiagram-v2`, `gantt`, `erDiagram`. Others (mindmap, pie, class, C4, journey…) are **not** supported → convert C4 to a `flowchart` with `subgraph`, or explain the limitation.
 - **No emojis** in the Mermaid code (the tool rejects them).
 - Styling may be stripped during preprocessing; don't rely on `classDef` for meaning. Keep type and technology in the text.
 - Each call without a `fileKey` creates a **new file** in the user's drafts; to iterate, reuse the existing file's `fileKey`.
-- If the connector ships its own guide/skill for `generate_diagram`, follow it before calling.
+- If the connector ships its own guide/skill for `Figma:generate_diagram`, follow it before calling.
 
 ### Without the connector
 Deliver the `.mmd` and tell the user to paste it into a Mermaid plugin in FigJam, or to export an SVG from mermaid.live and paste it onto the board.

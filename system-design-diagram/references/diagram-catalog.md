@@ -2,6 +2,20 @@
 
 Choose by the **question** the diagram has to answer. If the user asks several questions, make one diagram per question.
 
+## Contents
+- [System Context (C4 L1)](#system-context-c4-l1)
+- [Container (C4 L2) / interview high-level design](#container-c4-l2--interview-high-level-design)
+- [Component (C4 L3)](#component-c4-l3)
+- [Sequence / Dynamic](#sequence--dynamic)
+- [Deployment](#deployment)
+- [Data flow (DFD) / security](#data-flow-dfd--security)
+- [State](#state)
+- [ERD](#erd)
+- [Flowchart (decision / runbook)](#flowchart-decision--runbook)
+- [System design patterns and how to draw them](#system-design-patterns-and-how-to-draw-them)
+- [Back-of-the-envelope estimates](#back-of-the-envelope-estimates)
+
+
 | The user asks… | Diagram | Preferred format |
 |---|---|---|
 | "What is the system and what does it talk to?" | System Context (C4 L1) | Excalidraw / Mermaid flowchart or C4Context |

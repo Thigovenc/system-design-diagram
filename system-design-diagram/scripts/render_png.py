@@ -81,6 +81,25 @@ def _seg_hits(p, q, box, pad=4):
     return False
 
 
+def _seg_rect(p, q, box):
+    """True if segment p-q passes through the inside of box (x0, y0, x1, y1): Liang-Barsky."""
+    x0, y0, x1, y1 = box
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    lo, hi = 0.0, 1.0
+    for d, a, b in ((dx, p[0] - x0, x1 - p[0]), (dy, p[1] - y0, y1 - p[1])):
+        if abs(d) < 1e-9:
+            if a < 0 or b < 0:
+                return False
+            continue
+        t1, t2 = -a / d, b / d
+        if d < 0:
+            t1, t2 = t2, t1
+        lo, hi = max(lo, t1), min(hi, t2)
+        if lo > hi:
+            return False
+    return True
+
+
 def lint(doc):
     els = [e for e in doc.get("elements", []) if not e.get("isDeleted")]
     by = {e["id"]: e for e in els}
@@ -164,6 +183,26 @@ def lint(doc):
                         issues.append(f"Arrows {a['id']} and {b['id']} run on top of each other "
                                       f"for {int(hi - lo)}px. Spread the nodes (\"row\") or "
                                       f"use \"arrows\": \"straight\".")
+    # a request and its response between the same two boxes should run side by side
+    def cross(p1, p2, q1, q2):
+        def side(a, b, c):
+            return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+        d1, d2 = side(q1, q2, p1), side(q1, q2, p2)
+        d3, d4 = side(p1, p2, q1), side(p1, p2, q2)
+        return d1 * d2 < 0 and d3 * d4 < 0
+    pair_of = {}
+    for a in arrows:
+        ends = frozenset((a.get(k) or {}).get("elementId") for k in ("startBinding", "endBinding"))
+        pair_of.setdefault(ends, []).append(a)
+    for ends, group in pair_of.items():
+        for i, a in enumerate(group):
+            pa = [(a["x"] + q[0], a["y"] + q[1]) for q in a["points"]]
+            for b in group[i + 1:]:
+                pb = [(b["x"] + q[0], b["y"] + q[1]) for q in b["points"]]
+                if any(cross(pa[k], pa[k + 1], pb[j], pb[j + 1])
+                       for k in range(len(pa) - 1) for j in range(len(pb) - 1)):
+                    issues.append(f"Arrows {name(a)} and {name(b)} between the same boxes cross "
+                                  f"each other. Use \"arrows\": \"straight\" or move a box.")
     labels = [e for e in els if e["type"] == "text" and by.get(e.get("containerId"), {}).get("type") == "arrow"]
     for i, a in enumerate(labels):
         for b in labels[i + 1:]:
@@ -171,6 +210,17 @@ def lint(doc):
                 issues.append(f"Arrow labels collide: '{a['text'].splitlines()[0]}' and "
                               f"'{b['text'].splitlines()[0]}'. Shorten one or spread the nodes "
                               f"apart (different \"row\").")
+        ax0, ay0, ax1, ay1 = _box(a)
+        inner = (ax0 - 1, ay0 - 1, ax1 + 1, ay1 + 1)
+        for o in arrows:
+            if o["id"] == a.get("containerId"):
+                continue
+            pts = [(o["x"] + q[0], o["y"] + q[1]) for q in o["points"]]
+            if any(_seg_rect(pts[k], pts[k + 1], inner) for k in range(len(pts) - 1)):
+                issues.append(f"Arrow label '{a['text'].splitlines()[0]}' sits on the line of "
+                              f"arrow {name(o)}. Spread the nodes apart (\"row\") or shorten "
+                              f"the label.")
+                break
         for n in nodes:
             if _inter(_box(a), _box(n), tol=6):
                 issues.append(f"Arrow label '{a['text'].splitlines()[0]}' sits on {name(n)}. "

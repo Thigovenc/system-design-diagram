@@ -258,5 +258,46 @@ class TestLint(unittest.TestCase):
             self.assertEqual(r.returncode, 2)
 
 
+class TestLabelPlacement(unittest.TestCase):
+    def test_every_option_puts_the_label_where_excalidraw_will(self):
+        from diagram_gen import _label_options, _label_anchor
+        routes = [[(0, 0), (300, 0)],
+                  [(0, 0), (150, 0), (150, 80), (400, 80)],
+                  [(0, 0), (0, 200), (300, 200)],
+                  [(0, 0), (120, 0), (120, -90), (260, -90), (260, 40), (500, 40)]]
+        for r in routes:
+            opts = _label_options(r, 80, 38)
+            self.assertGreater(len(opts), 1, r)
+            for route, q in opts:
+                self.assertAlmostEqual(_label_anchor(route)[0], q[0], places=3)
+                self.assertAlmostEqual(_label_anchor(route)[1], q[1], places=3)
+                # added points are collinear: the drawn path is unchanged
+                pts = [p for p in route if p not in r]
+                self.assertTrue(all(any(min(a[0], b[0]) - 1e-6 <= p[0] <= max(a[0], b[0]) + 1e-6
+                                        and min(a[1], b[1]) - 1e-6 <= p[1] <= max(a[1], b[1]) + 1e-6
+                                        for a, b in zip(r, r[1:])) for p in pts))
+
+    def test_lint_flags_label_on_another_arrow_and_crossing_pair(self):
+        def arrow(i, pts, s, t):
+            return {"id": i, "type": "arrow", "x": 0, "y": 0, "points": pts,
+                    "startBinding": {"elementId": s}, "endBinding": {"elementId": t},
+                    "boundElements": [{"id": i + "-l", "type": "text"}]}
+
+        def box(i, x, y):
+            return {"id": i, "type": "rectangle", "x": x, "y": y, "width": 100, "height": 100,
+                    "boundElements": [{"id": i + "-t", "type": "text"}]}
+
+        def text(i, x, y, c):
+            return {"id": i, "type": "text", "x": x, "y": y, "width": 40, "height": 20,
+                    "text": i, "containerId": c}
+        els = [box("A", 0, 0), box("B", 400, 0), text("A-t", 30, 40, "A"), text("B-t", 430, 40, "B"),
+               arrow("e1", [[100, 20], [250, 20], [250, 80], [400, 80]], "A", "B"),
+               arrow("e2", [[400, 30], [220, 30], [220, 70], [100, 70]], "B", "A"),
+               text("e1-l", 200, 40, "e1"), text("e2-l", 300, 120, "e2")]
+        issues = "\n".join(lint({"elements": els}))
+        self.assertIn("sits on the line of arrow", issues)
+        self.assertIn("cross each other", issues)
+
+
 if __name__ == "__main__":
     unittest.main()

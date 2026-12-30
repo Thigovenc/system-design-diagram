@@ -17,6 +17,7 @@ Feita para quem tem a solução na cabeça e não quer perder tempo alinhando ca
   - **Excalidraw**: pelo conector, se houver, ou como arquivo `.excalidraw` gerado pelo script.
   - **FigJam**: pelo conector do Figma (`generate_diagram`) usando Mermaid.
   - **Mermaid**: para README, PR, ADR, Notion ou Confluence.
+- Parte da sua infraestrutura quando ela existe: `docker-compose.yml`, manifests do Kubernetes ou `terraform show -json` viram um rascunho de diagrama, com os palpites listados para você conferir.
 - Revisa o resultado com o checklist do C4 e lista as suposições que fez.
 
 ## Padrões em que se baseia
@@ -47,6 +48,7 @@ system-design-diagram/        ← a skill (copie esta pasta)
 │   └── spec-format.md        ← spec JSON do gerador
 ├── scripts/diagram_gen.py    ← spec JSON → .excalidraw + .mmd (novo ou atualizado)
 ├── scripts/render_png.py     ← lint de layout + PNG para revisão
+├── scripts/import_spec.py    ← compose / Kubernetes / Terraform → rascunho de spec
 └── assets/                   ← specs e saídas de exemplo, paletas de cores
 examples/                     ← mais specs (URL shortener, deployment multi-AZ)
 docs/                         ← GIF de demonstração e script que o gera
@@ -112,7 +114,17 @@ O que o gerador faz por você:
 - usa as cores de um arquivo de tema: `default`, `high-contrast` para apresentações, ou a paleta da sua empresa (`--palette`);
 - **atualiza um diagrama existente** (`--base antigo.excalidraw`): as caixas ficam onde você as arrastou, suas notas e formas feitas à mão são mantidas, e só o que mudou entra ou sai.
 
-Antes de entregar, a skill revisa o próprio resultado com `scripts/render_png.py`. Um lint de layout pega caixas sobrepostas, texto estourando, setas atravessando caixas ou correndo uma em cima da outra, e rótulos colidindo. Quando há Node e Playwright, ele também renderiza um PNG com o motor real do Excalidraw, para o agente olhar o resultado e corrigir.
+### A partir da sua infraestrutura
+
+```bash
+python3 system-design-diagram/scripts/import_spec.py docker-compose.yml -o spec.json --lang pt-BR
+python3 system-design-diagram/scripts/import_spec.py k8s/ -o spec.json --lang pt-BR
+terraform show -json > tf.json && python3 system-design-diagram/scripts/import_spec.py tf.json -o spec.json --lang pt-BR
+```
+
+Nomes de imagem, URLs no env, Services, Ingresses, event source mappings e afins viram caixas, fronteiras (cluster > namespace, região > VPC) e setas com rótulo. O que os arquivos não dizem, como se um serviço publica ou consome de uma fila, aparece como suposição para conferir. Senhas, valores de segredos e e-mails nunca são copiados para a spec.
+
+Antes de entregar, a skill revisa o próprio resultado com `scripts/render_png.py`. Um lint de layout pega caixas sobrepostas, texto estourando, setas atravessando caixas ou correndo uma em cima da outra, ida e volta entre as mesmas caixas se cruzando, e rótulos que colidem ou ficam em cima da linha de outra seta. O próprio gerador desliza cada rótulo ao longo da seta até um lugar livre e alarga os vãos com muitas curvas. Quando há Node e Playwright, ele também renderiza um PNG com o motor real do Excalidraw, para o agente olhar o resultado e corrigir.
 
 Os diagramas de sequência têm fragmentos UML (`alt`, `opt`, `loop`, `par`, `critical`, `break`) e barras de ativação, calculadas a partir de cada chamada síncrona e do seu retorno. A mesma spec também gera o Mermaid, com as ativações `+`/`-` pareadas.
 
@@ -137,7 +149,7 @@ docs/demo/build.sh
 
 A pasta `evals/` mede se a skill realmente ajuda, seguindo as [boas práticas de Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices): prompts reais, uma linha de base sem a skill e as mesmas tarefas em cada modelo que você pretende usar.
 
-- [`evals/evals.json`](evals/evals.json): 11 cenários em inglês e português: container, contexto, sequência com caminhos de falha, deployment multi-AZ, atualização de um diagrama editado à mão, a partir de um `docker-compose.yml`, FigJam/Mermaid, ERD, modo entrevista e um pedido vago que deve receber uma pergunta em vez de um diagrama inventado. Cada um tem uma rubrica (`expected_behavior`) e verificações objetivas (`checks`).
+- [`evals/evals.json`](evals/evals.json): 13 cenários em inglês e português: container, contexto, sequência com caminhos de falha, deployment multi-AZ, atualização de um diagrama editado à mão, a partir de um `docker-compose.yml`, de manifests do Kubernetes ou de JSON do Terraform, FigJam/Mermaid, ERD, modo entrevista e um pedido vago que deve receber uma pergunta em vez de um diagrama inventado. Cada um tem uma rubrica (`expected_behavior`) e verificações objetivas (`checks`).
 - [`evals/grade.py`](evals/grade.py) confere os arquivos que o agente gerou:
   - o `.excalidraw` é válido;
   - o título diz o tipo de diagrama;

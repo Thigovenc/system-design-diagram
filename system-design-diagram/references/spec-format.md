@@ -7,6 +7,7 @@ A spec describes the diagram. The generator handles layout, colors, legend, bind
 - [Sequence (`"type": "sequence"`)](#sequence-type-sequence)
 - [Palettes](#palettes)
 - [Updating](#updating)
+- [Importing](#importing)
 - [Commands](#commands)
 
 ## Architecture (`"type": "architecture"`, the default)
@@ -133,6 +134,27 @@ A palette file sets the shape, fill and border of every `kind`, the line and hea
 - arrows, boundaries, title and legend are recomputed.
 
 Get the ids to reuse with `--list-nodes old.excalidraw`. Every element the generator writes carries `"customData": {"sdd": true}`; Excalidraw keeps it when the user edits the file.
+
+## Importing
+`scripts/import_spec.py` drafts an architecture spec from what a project already declares:
+
+| Input | What becomes a box | Where arrows come from |
+|---|---|---|
+| `docker-compose.yml` / `compose.yaml` | each service; kind and tech from the image (`postgres:16` → database "PostgreSQL 16") | URLs and host names in `environment` and `command`, then `depends_on`/`links`; a Users node for services that publish ports |
+| Kubernetes manifests (file or folder) | Deployments, StatefulSets, DaemonSets, (Cron)Jobs; one gateway per Ingress | env, `envFrom`/`configMapKeyRef` values resolved through Services; Ingress routes; `secretKeyRef` only by variable name (`DATABASE_URL` → the database) |
+| `terraform show -json` (state or plan) | AWS resources in depth, common GCP/Azure types; IAM, subnets and other plumbing are left out and reported | listeners/target groups, event source mappings, SNS subscriptions, API Gateway integrations, CloudFront origins, env vars of ECS tasks and Lambdas |
+
+Boundaries: the compose project; cluster > namespace; region > VPC.
+
+```bash
+python3 scripts/import_spec.py docker-compose.yml -o spec.json
+python3 scripts/import_spec.py k8s/ -o spec.json --lang pt-BR --title "Container diagram: Shop"
+terraform show -json > tf.json && python3 scripts/import_spec.py tf.json -o spec.json
+```
+
+The output is a **draft**. The importer prints ASSUMPTIONS (also stored in `_assumptions` in the spec, which `diagram_gen.py` ignores): queue direction it guessed, connections inferred from a secret's name, resources it did not draw. Fix those, give the edges business verbs where you know them, then generate.
+
+Credentials never reach the spec: `user:password` in URLs is stripped, secret-looking variables are matched by name only, and e-mail addresses are removed. Raw `.tf` files exit with code 2 and the `terraform show -json` instruction; a missing PyYAML exits 2 with `pip install pyyaml`.
 
 ## Commands
 ```bash

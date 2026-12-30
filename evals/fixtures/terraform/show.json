@@ -1,0 +1,228 @@
+{
+ "format_version": "1.0",
+ "terraform_version": "1.9.5",
+ "values": {
+  "root_module": {
+   "resources": [
+    {
+     "address": "aws_cloudfront_distribution.cdn",
+     "type": "aws_cloudfront_distribution",
+     "name": "cdn",
+     "values": {
+      "arn": "arn:aws:cloudfront::123456789012:distribution/E1",
+      "origin": [
+       {
+        "domain_name": "app-1234.us-east-1.elb.amazonaws.com",
+        "origin_id": "alb"
+       },
+       {
+        "domain_name": "acme-assets.s3.amazonaws.com",
+        "origin_id": "assets"
+       }
+      ]
+     }
+    },
+    {
+     "address": "aws_lb.app",
+     "type": "aws_lb",
+     "name": "app",
+     "values": {
+      "name": "app",
+      "load_balancer_type": "application",
+      "internal": false,
+      "dns_name": "app-1234.us-east-1.elb.amazonaws.com",
+      "arn": "arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/app/1",
+      "subnets": [
+       "subnet-a",
+       "subnet-b"
+      ]
+     }
+    },
+    {
+     "address": "aws_lb_target_group.api",
+     "type": "aws_lb_target_group",
+     "name": "api",
+     "values": {
+      "arn": "arn:tg-api",
+      "vpc_id": "vpc-1"
+     }
+    },
+    {
+     "address": "aws_lb_listener.https",
+     "type": "aws_lb_listener",
+     "name": "https",
+     "values": {
+      "load_balancer_arn": "arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/app/1",
+      "protocol": "HTTPS",
+      "default_action": [
+       {
+        "target_group_arn": "arn:tg-api",
+        "type": "forward"
+       }
+      ]
+     }
+    },
+    {
+     "address": "aws_ecs_task_definition.api",
+     "type": "aws_ecs_task_definition",
+     "name": "api",
+     "values": {
+      "arn": "arn:td-api",
+      "family": "api",
+      "container_definitions": "[{\"name\": \"api\", \"image\": \"123.dkr.ecr.us-east-1.amazonaws.com/orders-api:7.1\", \"environment\": [{\"name\": \"DB_HOST\", \"value\": \"orders.cluster-cxyz.us-east-1.rds.amazonaws.com\"}, {\"name\": \"REDIS_HOST\", \"value\": \"sessions.abc123.ng.0001.use1.cache.amazonaws.com\"}, {\"name\": \"QUEUE_URL\", \"value\": \"https://sqs.us-east-1.amazonaws.com/123456789012/order-events\"}, {\"name\": \"DB_PASSWORD\", \"value\": \"do-not-print-me\"}]}]"
+     }
+    },
+    {
+     "address": "aws_ecs_service.api",
+     "type": "aws_ecs_service",
+     "name": "api",
+     "values": {
+      "name": "orders-api",
+      "launch_type": "FARGATE",
+      "desired_count": 3,
+      "task_definition": "arn:td-api",
+      "load_balancer": [
+       {
+        "target_group_arn": "arn:tg-api",
+        "container_name": "api",
+        "container_port": 8080
+       }
+      ],
+      "network_configuration": [
+       {
+        "subnets": [
+         "subnet-a",
+         "subnet-b"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "address": "aws_rds_cluster.orders",
+     "type": "aws_rds_cluster",
+     "name": "orders",
+     "values": {
+      "cluster_identifier": "orders",
+      "engine": "aurora-postgresql",
+      "endpoint": "orders.cluster-cxyz.us-east-1.rds.amazonaws.com",
+      "master_password": "do-not-print-me",
+      "db_subnet_group_name": "main"
+     }
+    },
+    {
+     "address": "aws_elasticache_replication_group.sessions",
+     "type": "aws_elasticache_replication_group",
+     "name": "sessions",
+     "values": {
+      "replication_group_id": "sessions",
+      "engine": "redis",
+      "primary_endpoint_address": "sessions.abc123.ng.0001.use1.cache.amazonaws.com",
+      "subnet_group_name": "main"
+     }
+    },
+    {
+     "address": "aws_sqs_queue.order_events",
+     "type": "aws_sqs_queue",
+     "name": "order_events",
+     "values": {
+      "name": "order-events",
+      "arn": "arn:aws:sqs:us-east-1:123456789012:order-events",
+      "url": "https://sqs.us-east-1.amazonaws.com/123456789012/order-events"
+     }
+    },
+    {
+     "address": "aws_lambda_function.notifier",
+     "type": "aws_lambda_function",
+     "name": "notifier",
+     "values": {
+      "function_name": "notifier",
+      "arn": "arn:aws:lambda:us-east-1:123456789012:function:notifier",
+      "runtime": "nodejs20.x",
+      "environment": [
+       {
+        "variables": {
+         "INVOICES_BUCKET": "acme-invoices",
+         "SENDGRID_API_KEY": "SG.do-not-print"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "address": "aws_lambda_event_source_mapping.notifier_sqs",
+     "type": "aws_lambda_event_source_mapping",
+     "name": "notifier_sqs",
+     "values": {
+      "event_source_arn": "arn:aws:sqs:us-east-1:123456789012:order-events",
+      "function_name": "arn:aws:lambda:us-east-1:123456789012:function:notifier"
+     }
+    },
+    {
+     "address": "aws_s3_bucket.assets",
+     "type": "aws_s3_bucket",
+     "name": "assets",
+     "values": {
+      "bucket": "acme-assets",
+      "arn": "arn:aws:s3:::acme-assets",
+      "bucket_regional_domain_name": "acme-assets.s3.us-east-1.amazonaws.com"
+     }
+    },
+    {
+     "address": "aws_s3_bucket.invoices",
+     "type": "aws_s3_bucket",
+     "name": "invoices",
+     "values": {
+      "bucket": "acme-invoices",
+      "arn": "arn:aws:s3:::acme-invoices"
+     }
+    },
+    {
+     "address": "aws_iam_role.lambda",
+     "type": "aws_iam_role",
+     "name": "lambda",
+     "values": {
+      "name": "notifier-role"
+     }
+    }
+   ],
+   "child_modules": [
+    {
+     "address": "module.network",
+     "resources": [
+      {
+       "address": "module.network.aws_vpc.main",
+       "type": "aws_vpc",
+       "name": "main",
+       "values": {
+        "id": "vpc-1",
+        "cidr_block": "10.0.0.0/16",
+        "arn": "arn:aws:ec2:us-east-1:123456789012:vpc/vpc-1"
+       }
+      },
+      {
+       "address": "module.network.aws_subnet.private[0]",
+       "type": "aws_subnet",
+       "name": "private",
+       "values": {
+        "id": "subnet-a",
+        "vpc_id": "vpc-1",
+        "availability_zone": "us-east-1a"
+       }
+      },
+      {
+       "address": "module.network.aws_subnet.private[1]",
+       "type": "aws_subnet",
+       "name": "private",
+       "values": {
+        "id": "subnet-b",
+        "vpc_id": "vpc-1",
+        "availability_zone": "us-east-1b"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

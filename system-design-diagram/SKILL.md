@@ -36,7 +36,7 @@ Extract from the user's text, code or repo:
 If something essential is missing, ask **at most one question**. Otherwise assume the most reasonable option and **list your assumptions** when you deliver.
 
 When the user shares code, find the components in the code itself:
-- `docker-compose.yml`, Kubernetes manifests, Terraform;
+- **Infrastructure files first.** For a `docker-compose.yml`, Kubernetes manifests (file or folder) or `terraform show -json` output, draft the spec with `python3 scripts/import_spec.py <path> -o spec.json [--lang pt-BR]`. Read the ASSUMPTIONS it prints, fix them in the spec (publish vs consume, labels, missing flows), then go on to step 4. For `.tf` sources, ask the user for `terraform show -json` or read the HCL yourself. See "Importing" in `references/spec-format.md`.
 - `application.yml` / `.env.example` (database and broker URLs);
 - HTTP clients, message producers and consumers, controller routes.
 

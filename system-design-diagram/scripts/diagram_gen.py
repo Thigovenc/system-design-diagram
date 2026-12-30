@@ -22,6 +22,7 @@ See ../references/spec-format.md and ../assets/*.json.
 """
 import argparse
 import json
+import math
 import os
 import random
 import sys
@@ -211,6 +212,120 @@ def _text(eid, text, x, y, size=FONT_SIZE, container=None, align="center",
                  lineHeight=LINE_H, autoResize=True, baseline=int(size * 0.9))
 
 
+def _seg_rect(p, q, box):
+    """True if segment p-q passes through the inside of box (x0, y0, x1, y1): Liang-Barsky."""
+    x0, y0, x1, y1 = box
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    lo, hi = 0.0, 1.0
+    for d, a, b in ((dx, p[0] - x0, x1 - p[0]), (dy, p[1] - y0, y1 - p[1])):
+        if abs(d) < 1e-9:
+            if a < 0 or b < 0:
+                return False
+            continue
+        t1, t2 = -a / d, b / d
+        if d < 0:
+            t1, t2 = t2, t1
+        lo, hi = max(lo, t1), min(hi, t2)
+        if lo > hi:
+            return False
+    return True
+
+
+def _label_anchor(route):
+    """Where Excalidraw centers a bound label: the middle point of an odd-length route,
+    else the midpoint of the middle segment."""
+    n = len(route)
+    if n % 2:
+        return route[n // 2]
+    a, b = route[n // 2 - 1], route[n // 2]
+    return ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+
+
+def _label_options(route, w, h):
+    """Candidate (route, label center) pairs, best first. Excalidraw always centers a bound
+    label on the middle of the route, so to move a label along its arrow we add collinear
+    points that shift the middle; the drawn line stays the same."""
+    opts = [(route, _label_anchor(route))]
+    segs = sorted(range(len(route) - 1), key=lambda k: -math.dist(route[k], route[k + 1]))
+    for k in segs:
+        a, b = route[k], route[k + 1]
+        length = math.dist(a, b)
+        room = (w if abs(b[1] - a[1]) < 1 else h) / 2 + 10    # keep the label on its segment
+        if length < 2 * room:
+            continue
+        for t in (0.5, 0.35, 0.65, 0.2, 0.8):
+            d = room + (length - 2 * room) * t
+            q = (a[0] + (b[0] - a[0]) * d / length, a[1] + (b[1] - a[1]) * d / length)
+            # Q becomes the middle point when as many points come before it as after it:
+            # pad the shorter side with collinear points between Q and its neighbour
+            n_before, n_after = k + 1, len(route) - k - 1
+            m = abs(n_before - n_after)
+            if n_before < n_after:
+                pad = [(a[0] + (q[0] - a[0]) * i / (m + 1), a[1] + (q[1] - a[1]) * i / (m + 1))
+                       for i in range(1, m + 1)]
+                r = route[:k + 1] + pad + [q] + route[k + 1:]
+            else:
+                pad = [(q[0] + (b[0] - q[0]) * i / (m + 1), q[1] + (b[1] - q[1]) * i / (m + 1))
+                       for i in range(1, m + 1)]
+                r = route[:k + 1] + [q] + pad + route[k + 1:]
+            if math.dist(_label_anchor(r), q) < 0.5:
+                opts.append((r, q))
+    return opts
+
+
+def place_edge_labels(els):
+    """Move each arrow label off other arrows' lines, off boxes and off other labels when
+    it can, by sliding it along its own arrow."""
+    by = {e["id"]: e for e in els}
+    arrows = [e for e in els if e["type"] == "arrow"]
+    def route_of(a):
+        return [(a["x"] + p[0], a["y"] + p[1]) for p in a["points"]]
+
+    routes = {a["id"]: route_of(a) for a in arrows}
+    placed = []
+    for a in arrows:
+        lab = next((by[b["id"]] for b in a.get("boundElements") or []
+                    if by.get(b["id"], {}).get("type") == "text"), None)
+        if not lab:
+            continue
+        w, h = lab["width"], lab["height"]
+
+        def cost(q):
+            box = (q[0] - w / 2 - 4, q[1] - h / 2 - 4, q[0] + w / 2 + 4, q[1] + h / 2 + 4)
+            c = 0
+            for oid, r in routes.items():
+                if oid != a["id"] and any(_seg_rect(r[k], r[k + 1], box) for k in range(len(r) - 1)):
+                    c += 1
+            ends = {(a.get(k) or {}).get("elementId") for k in ("startBinding", "endBinding")}
+            for e in els:
+                if e["id"] in ends or e["type"] not in ("rectangle", "ellipse") \
+                        or str(e["id"]).startswith(("legend", "boundary")) \
+                        or not e.get("boundElements") or e.get("backgroundColor") == "transparent":
+                    continue
+                if min(box[2], e["x"] + e["width"]) > max(box[0], e["x"]) and \
+                        min(box[3], e["y"] + e["height"]) > max(box[1], e["y"]):
+                    c += 2
+            for pb in placed:
+                if min(box[2], pb[2]) > max(box[0], pb[0]) - 4 and min(box[3], pb[3]) > max(box[1], pb[1]) - 4:
+                    c += 2
+            return c
+
+        best = None
+        for route, q in _label_options(routes[a["id"]], w, h):
+            c = cost(q)
+            if best is None or c < best[0]:
+                best = (c, route, q)
+            if c == 0:
+                break
+        _, route, q = best
+        if route is not routes[a["id"]]:
+            sx, sy = route[0]
+            a["points"] = [[px - sx, py - sy] for px, py in route]
+            routes[a["id"]] = route
+        lab["x"], lab["y"] = q[0] - w / 2, q[1] - h / 2
+        placed.append((lab["x"], lab["y"], lab["x"] + w, lab["y"] + h))
+
+
 def _arrow(eid, x, y, pts, **kw):
     xs = [p[0] for p in pts]
     ys = [p[1] for p in pts]
@@ -275,17 +390,12 @@ def _dag_edges(ids, edges):
     return keep
 
 
-def compute_layers(nodes, edges):
-    ids = [n["id"] for n in nodes]
-    explicit = {n["id"]: n["layer"] for n in nodes if "layer" in n}
-    if len(explicit) == len(ids):
-        return explicit
-    dag = _dag_edges(set(ids), edges)
+def _longest_path(ids, dag, explicit, minimum):
     out, indeg = defaultdict(list), {i: 0 for i in ids}
     for u, v in dag:
         out[u].append(v)
         indeg[v] += 1
-    layer = {i: explicit.get(i, 0) for i in ids}
+    layer = {i: explicit.get(i, minimum.get(i, 0)) for i in ids}
     q = deque([i for i in ids if indeg[i] == 0])
     while q:  # longest path in topological order
         u = q.popleft()
@@ -295,6 +405,50 @@ def compute_layers(nodes, edges):
             indeg[v] -= 1
             if indeg[v] == 0:
                 q.append(v)
+    return layer, out
+
+
+def compute_layers(nodes, edges):
+    ids = [n["id"] for n in nodes]
+    explicit = {n["id"]: n["layer"] for n in nodes if "layer" in n}
+    if len(explicit) == len(ids):
+        return explicit
+    by = {n["id"]: n for n in nodes}
+    dag = _dag_edges(set(ids), edges)
+    # People start the flow: everything else goes at least one column to their right
+    has_person = any(n.get("kind") == "person" for n in nodes)
+    minimum = {i: (0 if by[i].get("kind") == "person" or not has_person else 1) for i in ids}
+    layer, out = _longest_path(ids, dag, explicit, minimum)
+    # Things outside every boundary that lead into the system (people, a global CDN) stay
+    # left of all boundaries, so a boundary's box never swallows them
+    if any(n.get("boundary") for n in nodes):
+        preds = defaultdict(list)
+        for u, v in dag:
+            preds[v].append(u)
+        outside = {i for i in ids if not by[i].get("boundary") and not preds[i]}
+        grew = True
+        while grew:
+            grew = False
+            for u, v in dag:
+                if u in outside and v not in outside and not by[v].get("boundary") \
+                        and all(p in outside for p in preds[v]):
+                    outside.add(v)
+                    grew = True
+        lead = [layer[i] for i in outside if out[i]]
+        if lead:
+            floor = max(lead) + 1
+            for i in ids:
+                if by[i].get("boundary"):
+                    minimum[i] = max(minimum[i], floor)
+            layer, out = _longest_path(ids, dag, explicit, minimum)
+    # A box nothing points at (a worker, a cron job) sits right before the first thing it
+    # uses, instead of being stranded in the first column
+    indeg = defaultdict(int)
+    for u, v in dag:
+        indeg[v] += 1
+    for i in ids:
+        if i not in explicit and not indeg[i] and by[i].get("kind") != "person" and out[i]:
+            layer[i] = max(layer[i], min(layer[v] for v in out[i]) - 1)
     return layer
 
 
@@ -411,6 +565,30 @@ def layout(spec, t):
             y = MARGIN_Y + (0 if "row" in n else offset) + r_eff * row_h
             w, h = sizes[n["id"]]
             pos[n["id"]] = (col_x[k] + (col_w[k] - w) / 2, y + (max_h - h) / 2, w, h)
+    # Second pass: a gap crossed by several bending arrows needs one lane per overlapping
+    # vertical run, each as wide as its label. Widen those gaps and shift columns right.
+    if spec.get("arrows", "elbow") != "straight":
+        per_gap = defaultdict(list)
+        for i, e in enumerate(edges):
+            a, b2 = layers.get(e["from"]), layers.get(e["to"])
+            if a is None or b2 is None or abs(a - b2) != 1:
+                continue
+            ya = pos[e["from"]][1] + pos[e["from"]][3] / 2
+            yb = pos[e["to"]][1] + pos[e["to"]][3] / 2
+            if abs(ya - yb) > 2:
+                yl, yr = (ya, yb) if a < b2 else (yb, ya)
+                per_gap[min(a, b2)].append((i, yl, yr, label_width(e)))
+        shift, extra = 0, {}
+        for k in range(max_layer + 1):
+            extra[k] = shift
+            runs = per_gap.get(k)
+            if runs and len(runs) > 1:
+                _, n = pack_lanes([(r[0], r[1], r[2]) for r in runs])
+                need = n * (max(r[3] for r in runs) + LANE_MARGIN) + 60
+                if need > gaps[k]:
+                    shift += need - gaps[k]
+        if shift:
+            pos = {nid: (x + extra[layers[nid]], y, w, h) for nid, (x, y, w, h) in pos.items()}
     return pos
 
 
@@ -450,26 +628,84 @@ def side_point(box, side, frac=0.5):
             "B": (x + w * frac, y + h), "T": (x + w * frac, y)}[side]
 
 
+PORT_PAD = 14   # keep ports this far from a box's corners
+PORT_GAP = 16   # minimum distance between two arrows on the same side of a box
+
+
+def _spread(desired, lo, hi):
+    """Positions as close as possible to `desired` (sorted), at least PORT_GAP apart,
+    inside [lo, hi]."""
+    if not desired:
+        return []
+    if hi - lo < PORT_GAP * (len(desired) - 1):          # crowded side: even spacing
+        step = (hi - lo) / max(1, len(desired) - 1)
+        return [lo + k * step if len(desired) > 1 else (lo + hi) / 2 for k in range(len(desired))]
+    p = [min(max(d, lo), hi) for d in desired]
+    for k in range(1, len(p)):
+        p[k] = max(p[k], p[k - 1] + PORT_GAP)
+    if p[-1] > hi:
+        p[-1] = hi
+        for k in range(len(p) - 2, -1, -1):
+            p[k] = min(p[k], p[k + 1] - PORT_GAP)
+    return p
+
+
 def assign_ports(edges, pos):
-    """Spread edges that share a node side along that side, ordered by where the
-    other end is, so fan-outs don't start from one point and two-way pairs separate."""
-    groups = defaultdict(list)
+    """Pick where each arrow leaves and enters its boxes. Each end aims at the other end,
+    so boxes in the same row get a straight arrow; ends sharing a side are kept apart.
+    Returns {(edge index, "s"|"t"): ((x, y), side, fraction along the side)}."""
+    ends = defaultdict(list)                     # (node, side) -> [(edge, end, other node)]
     for i, e in enumerate(edges):
         if e["from"] not in pos or e["to"] not in pos or e["from"] == e["to"]:
             continue
         s_side, t_side = edge_sides(pos[e["from"]], pos[e["to"]])
-        groups[(e["from"], s_side)].append((i, "s", e["to"]))
-        groups[(e["to"], t_side)].append((i, "t", e["from"]))
+        ends[(e["from"], s_side)].append((i, "s", e["to"]))
+        ends[(e["to"], t_side)].append((i, "t", e["from"]))
+
+    def axis(side):                               # coordinate that varies along a side
+        return 1 if side in "LR" else 0
+
+    def center(nid, ax):
+        x, y, w, h = pos[nid]
+        return (x + w / 2, y + h / 2)[ax]
+
+    coord = {}                                    # (edge, end) -> coordinate along its side
+    for (nid, side), items in ends.items():       # pass 1: aim at the other box's center
+        for i, end, other in items:
+            coord[(i, end)] = center(other, axis(side))
+    for _ in range(4):                            # next passes: aim at the other end's port
+        new = {}
+        for (nid, side), items in ends.items():
+            x, y, w, h = pos[nid]
+            ax = axis(side)
+            lo, hi = ((y, y + h) if ax else (x, x + w))
+            lo, hi = lo + PORT_PAD, hi - PORT_PAD
+            raw = {(i, end): (coord.get((i, "t" if end == "s" else "s"), center(other, ax)), other)
+                   for i, end, other in items}
+            # arrows to the same neighbour stay together, in edge order on both boxes, so a
+            # request and its response run side by side instead of crossing
+            group = defaultdict(list)
+            for key, (want, other) in raw.items():
+                group[other].append(want)
+            wants = sorted((sum(group[other]) / len(group[other]), key[0], want, key)
+                           for key, (want, other) in raw.items())
+            n_grp = {o: len(v) for o, v in group.items()}
+            desired, k = [], 0
+            while k < len(wants):                 # members of a group fan out around its mean
+                g = wants[k][0]
+                members = [w_ for w_ in wants[k:] if w_[0] == g]
+                for j, w_ in enumerate(members):
+                    desired.append(g + (j - (len(members) - 1) / 2) * PORT_GAP)
+                k += len(members)
+            for w_, got in zip(wants, _spread(desired, lo, hi)):
+                new[w_[3]] = got
+        coord = new
     ports = {}
-    for (nid, side), items in groups.items():
-        def key(it):
-            ox, oy, ow, oh = pos[it[2]]
-            return (oy + oh / 2) if side in "LR" else (ox + ow / 2)
-        items.sort(key=lambda it: (key(it), it[0], it[1]))
-        n = len(items)
-        lo, hi = (0.25, 0.75) if n > 1 else (0.5, 0.5)
-        for k, (i, end, _) in enumerate(items):
-            frac = 0.5 if n == 1 else lo + (hi - lo) * k / (n - 1)
+    for (nid, side), items in ends.items():
+        x, y, w, h = pos[nid]
+        for i, end, _ in items:
+            c = coord[(i, end)]
+            frac = (c - y) / h if side in "LR" else (c - x) / w
             ports[(i, end)] = (side_point(pos[nid], side, frac), side, frac)
     return ports
 
@@ -496,6 +732,36 @@ def _push(pt, side, d=ELBOW_GAP):
 CHANNEL_GAP = 18   # px between parallel vertical runs that share the space between columns
 
 
+LANE_MARGIN = 16   # px between neighbouring lanes beyond the widest label they carry
+LABEL_H = 2 * EDGE_FONT * LINE_H + 8   # a two-line label (verb + [protocol]) plus air
+
+
+def pack_lanes(runs):
+    """runs: [(key, y_left, y_right)] vertical stretches inside one gap, with the y where
+    each arrow meets the gap's left and right side. Lanes go left to right in an order that
+    keeps neighbours from crossing: rising runs first, then falling ones; among falling
+    runs the lower one bends first, among rising runs the upper one. A run shares the
+    current lane only when it doesn't overlap the runs already in it (label height
+    included). Returns ({key: lane index}, number of lanes)."""
+    def order(r):
+        _, yl, yr = r
+        return (0, yl) if yr < yl else (1, -yl)
+    lanes, lane_of = [], {}
+    for key, yl, yr in sorted(runs, key=order):
+        lo, hi = min(yl, yr), max(yl, yr)
+        if lanes and all(hi + LABEL_H / 2 <= l0 or lo >= h0 + LABEL_H / 2 for l0, h0 in lanes[-1]):
+            lanes[-1].append((lo, hi))
+        else:
+            lanes.append([(lo, hi)])
+        lane_of[key] = len(lanes) - 1
+    return lane_of, len(lanes)
+
+
+def label_width(e):
+    # Excalifont renders ~15% wider than the 0.6 em estimate
+    return _text_size(_edge_label(e) or " ", EDGE_FONT)[0] * 1.15
+
+
 def assign_channels(edges, ports):
     """Give each left/right elbow route its own vertical lane inside the gap it crosses.
     Without this, every arrow crossing the same gap bends at the gap's center and the
@@ -507,7 +773,7 @@ def assign_channels(edges, ports):
         (sx, sy), s_side, _ = ports[(i, "s")]
         (tx, ty), _, _ = ports[(i, "t")]
         if s_side in "LR" and abs(ty - sy) >= 1:
-            runs.append([i, (sx + tx) / 2, sy, ty])
+            runs.append([i, (sx + tx) / 2, sy, ty, sx < tx])
     runs.sort(key=lambda r: r[1])
     clusters, cur = [], []
     for r in runs:                       # runs whose default lane is within 40px share a gap
@@ -520,12 +786,12 @@ def assign_channels(edges, ports):
     lanes = {}
     for c in clusters:
         center = sum(r[1] for r in c) / len(c)
-        # lanes ordered by where each run is headed: upward runs on the left, downward on
-        # the right, so neighbouring runs don't cross each other inside the gap
-        c.sort(key=lambda r: (r[3] - r[2], r[2]))
-        n = len(c)
-        for k, r in enumerate(c):
-            lanes[r[0]] = center + (k - (n - 1) / 2) * CHANNEL_GAP
+        lane_of, n = pack_lanes([(r[0], r[2], r[3]) if r[4] else (r[0], r[3], r[2]) for r in c])
+        # lanes are spaced by the widest label in the gap so labels never overlap; packing
+        # keeps the number of lanes (and the gap's width) as small as the overlaps allow
+        step = max(CHANNEL_GAP, max(label_width(edges[r[0]]) for r in c) + LANE_MARGIN) if n > 1 else 0
+        for r in c:
+            lanes[r[0]] = center + (lane_of[r[0]] - (n - 1) / 2) * step
     return lanes
 
 
@@ -801,6 +1067,7 @@ def build_architecture(spec, t, base=None):
     for el in els:
         if el["id"] in bound_refs:
             el["boundElements"] = bound_refs[el["id"]]
+    place_edge_labels(els)
 
     # title above everything (including routed arrows and boundaries)
     body_top = min(_min_y(el) for el in els if el["id"] not in ("title", "subtitle"))

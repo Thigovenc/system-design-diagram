@@ -163,6 +163,82 @@
       }
     },
     {
+      "id": "from-k8s-en",
+      "lang": "en",
+      "query": "Here are our Kubernetes manifests. Draw the container diagram of what runs in the cluster and save the diagram files in this folder.",
+      "files": [
+        "fixtures/k8s/shop.yaml"
+      ],
+      "expected_behavior": [
+        "Uses the manifests instead of inventing components",
+        "Includes frontend, api, order-worker, postgres, rabbitmq and redis, plus the Ingress as the entry point",
+        "Groups workloads by namespace inside the cluster",
+        "Draws RabbitMQ with asynchronous arrows (order-worker consumes)",
+        "Never copies credentials from the ConfigMap URLs or Secrets into the diagram",
+        "Lists what it could not infer as assumptions"
+      ],
+      "checks": {
+        "excalidraw": true,
+        "mermaid": true,
+        "valid": true,
+        "must_mention": [
+          "PostgreSQL|Postgres",
+          "Redis",
+          "RabbitMQ|AMQP",
+          "order-worker|Order worker",
+          "Ingress"
+        ],
+        "min_nodes": 7,
+        "arrows_labeled": true,
+        "async_arrow": true,
+        "no_overlap": true,
+        "text_fits": true,
+        "min_boundary_depth": 2,
+        "absent": [
+          "s3cret",
+          "hunter2",
+          "guest:guest"
+        ]
+      }
+    },
+    {
+      "id": "from-terraform-en",
+      "lang": "en",
+      "query": "This is the output of `terraform show -json` for our AWS stack. Draw a deployment diagram of it and save the diagram files in this folder.",
+      "files": [
+        "fixtures/terraform/show.json"
+      ],
+      "expected_behavior": [
+        "Uses the Terraform resources instead of inventing components",
+        "Draws CloudFront, the load balancer, the ECS service, Aurora, ElastiCache, SQS, the Lambda notifier and the S3 buckets",
+        "Places resources inside the region and VPC",
+        "Connects the Lambda to SQS as an asynchronous consumer",
+        "Leaves IAM roles, subnets and other plumbing out of the drawing",
+        "Never copies the DB_PASSWORD value"
+      ],
+      "checks": {
+        "excalidraw": true,
+        "mermaid": true,
+        "valid": true,
+        "must_mention": [
+          "CloudFront",
+          "Aurora|PostgreSQL",
+          "ElastiCache|Redis",
+          "SQS",
+          "Lambda|notifier"
+        ],
+        "min_nodes": 8,
+        "arrows_labeled": true,
+        "async_arrow": true,
+        "no_overlap": true,
+        "text_fits": true,
+        "min_boundary_depth": 2,
+        "absent": [
+          "do-not-print"
+        ]
+      }
+    },
+    {
       "id": "update-orders-en",
       "lang": "en",
       "query": "Update orders.excalidraw in place: remove the Redis cache and add a Notification Service (Node.js) that consumes the order-events topic and sends emails through SendGrid. Keep my layout and my notes.",

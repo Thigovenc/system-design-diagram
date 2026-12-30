@@ -57,6 +57,7 @@ Fields on every element: `id` (unique), `type` (`rectangle`, `ellipse`, `diamond
 9. **Elbow arrows** (right-angled, routed by Excalidraw when the user moves boxes): `"elbowed": true`, `"fixedSegments": null`, `"startIsSpecial": null`, `"endIsSpecial": null`, `roundness: null`, orthogonal `points`, and bindings with a `fixedPoint` = where on the box the arrow attaches, as fractions of width and height (`[1, 0.5]` = middle of the right side, `[0.5, 0]` = middle of the top). Start/end points sit `gap` px outside the box.
 10. Mark generated elements with `customData` (this skill uses `{"sdd": true}`) so later updates can tell them from hand-made ones; Excalidraw preserves `customData`.
 11. ERD-style arrowheads exist: `crowfoot_one`, `crowfoot_many`, `crowfoot_one_or_many`.
+12. A label bound to an arrow (`containerId`) is always centered by Excalidraw on the middle of the route: the middle point when the arrow has an odd number of points, else the midpoint of the middle segment. Its stored `x`/`y` are ignored. To move a label off a crossing line, add collinear points so the middle lands where you want it; the drawn line doesn't change.
 
 ### Exporting to PNG/SVG
 In Excalidraw: menu → Export image (PNG/SVG, optionally embedding the scene in the PNG so it can be reopened later).

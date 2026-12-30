@@ -1,6 +1,6 @@
 # The skill's visual language
 
-The single source of these conventions. The generator (`scripts/diagram_gen.py`) implements exactly this; if you change it here, change `KINDS`, `EDGE_STYLES` and `I18N` there too.
+The single source of these conventions. Colors, shapes and line styles live in `assets/palette.json` (a test keeps this table and that file in sync); type labels and legend text live in `I18N` in `scripts/diagram_gen.py`. For slides or low-vision readers use `assets/palette-high-contrast.json`.
 
 ## Contents
 - [1. Elements (kind → shape, color, border)](#1-elements-kind--shape-color-border)
@@ -59,7 +59,7 @@ Rules:
 2. **Label = verb + object**, protocol in brackets: `Publishes OrderCreated [Kafka/Avro]`, `POST /orders [HTTPS/JSON]`, `Reads balance [SQL/TCP]`. Never just "uses".
 3. **Number** the steps (`1.`, `2.`…) when the diagram tells a story (request flow, dynamic diagram). Don't number structural relationships.
 4. Different read and write paths? Make two diagrams or use separate numbering (`W1..Wn`, `R1..Rn`).
-5. Don't route arrows across boxes; reposition nodes (`layer`/`row` in the spec). The generator routes around boxes when it can, and spreads arrows that share a side of a box so a fan-out doesn't start from one point.
+5. Don't route arrows across boxes; reposition nodes (`layer`/`row` in the spec). The generator draws right-angled elbow arrows, gives each one its own vertical lane between columns, spreads arrows that share a side of a box, and routes around boxes when a direct path would cross one. Arrows arriving at a cylinder from above attach to its lid.
 
 ## 3. Groupings (boundaries)
 

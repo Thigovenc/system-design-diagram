@@ -26,9 +26,12 @@
       "versionNonce": 239081664,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Container diagram: Sistema de Pedidos",
       "originalText": "Container diagram: Sistema de Pedidos",
       "fontSize": 32,
@@ -63,9 +66,12 @@
       "versionNonce": 1592467582,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "C4 nível 2 · escopo: Sistema de Pedidos · v2 · 2026-12-28",
       "originalText": "C4 nível 2 · escopo: Sistema de Pedidos · v2 · 2026-12-28",
       "fontSize": 18,
@@ -80,9 +86,9 @@
     {
       "id": "boundary-aws",
       "type": "rectangle",
-      "x": 1094.1799999999998,
+      "x": 1171.98,
       "y": 93.9375,
-      "width": 1760.6000000000004,
+      "width": 1881.3500000000004,
       "height": 683.75,
       "angle": 0,
       "strokeColor": "#868e96",
@@ -102,14 +108,17 @@
       "versionNonce": 525901257,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "boundary-aws-label",
       "type": "text",
-      "x": 1106.1799999999998,
+      "x": 1183.98,
       "y": 101.9375,
       "width": 412.8,
       "height": 20.0,
@@ -129,9 +138,12 @@
       "versionNonce": 299655413,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "AWS · us-east-1 · VPC [Deployment boundary]",
       "originalText": "AWS · us-east-1 · VPC [Deployment boundary]",
       "fontSize": 16,
@@ -175,9 +187,12 @@
           "type": "arrow"
         }
       ],
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "customer-text",
@@ -202,9 +217,12 @@
       "versionNonce": 1590571866,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Cliente\n[Pessoa]\nCompra pelo app ou site",
       "originalText": "Cliente\n[Pessoa]\nCompra pelo app ou site",
       "fontSize": 18,
@@ -219,7 +237,7 @@
     {
       "id": "spa",
       "type": "rectangle",
-      "x": 643.18,
+      "x": 680.7299999999999,
       "y": 397.8125,
       "width": 306.0,
       "height": 110,
@@ -254,14 +272,17 @@
           "type": "arrow"
         }
       ],
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "spa-text",
       "type": "text",
-      "x": 661.18,
+      "x": 698.7299999999999,
       "y": 430.3125,
       "width": 270.0,
       "height": 45.0,
@@ -281,9 +302,12 @@
       "versionNonce": 1268073013,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Web / Mobile App\n[Cliente: React / Kotlin]",
       "originalText": "Web / Mobile App\n[Cliente: React / Kotlin]",
       "fontSize": 18,
@@ -298,7 +322,7 @@
     {
       "id": "gw",
       "type": "rectangle",
-      "x": 1134.1799999999998,
+      "x": 1211.98,
       "y": 397.8125,
       "width": 240,
       "height": 110,
@@ -333,14 +357,17 @@
           "type": "arrow"
         }
       ],
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "gw-text",
       "type": "text",
-      "x": 1167.7799999999997,
+      "x": 1245.58,
       "y": 419.0625,
       "width": 172.79999999999998,
       "height": 67.5,
@@ -360,9 +387,12 @@
       "versionNonce": 201209006,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "API Gateway\n[Gateway: Kong]\nAuth, rate limit",
       "originalText": "API Gateway\n[Gateway: Kong]\nAuth, rate limit",
       "fontSize": 18,
@@ -377,7 +407,7 @@
     {
       "id": "orders",
       "type": "rectangle",
-      "x": 1532.1799999999998,
+      "x": 1646.18,
       "y": 397.8125,
       "width": 295.2,
       "height": 110,
@@ -420,14 +450,17 @@
           "type": "arrow"
         }
       ],
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "orders-text",
       "type": "text",
-      "x": 1550.1799999999998,
+      "x": 1664.18,
       "y": 419.0625,
       "width": 259.2,
       "height": 67.5,
@@ -447,9 +480,12 @@
       "versionNonce": 1292825379,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Order Service\n[Serviço: Java / Spring]\nCria e consulta pedidos",
       "originalText": "Order Service\n[Serviço: Java / Spring]\nCria e consulta pedidos",
       "fontSize": 18,
@@ -464,7 +500,7 @@
     {
       "id": "redis",
       "type": "rectangle",
-      "x": 2133.58,
+      "x": 2298.63,
       "y": 167.9375,
       "width": 240,
       "height": 110,
@@ -495,14 +531,17 @@
           "type": "arrow"
         }
       ],
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "redis-text",
       "type": "text",
-      "x": 2167.18,
+      "x": 2332.23,
       "y": 200.4375,
       "width": 172.79999999999998,
       "height": 45.0,
@@ -522,9 +561,12 @@
       "versionNonce": 1537640409,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Cache de pedidos\n[Cache: Redis]",
       "originalText": "Cache de pedidos\n[Cache: Redis]",
       "fontSize": 18,
@@ -539,7 +581,7 @@
     {
       "id": "db",
       "type": "rectangle",
-      "x": 2084.38,
+      "x": 2249.4300000000003,
       "y": 397.8125,
       "width": 338.4,
       "height": 110,
@@ -570,14 +612,17 @@
           "type": "arrow"
         }
       ],
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "db-text",
       "type": "text",
-      "x": 2102.38,
+      "x": 2267.4300000000003,
       "y": 438.3125,
       "width": 302.4,
       "height": 45.0,
@@ -599,9 +644,12 @@
       "versionNonce": 900911955,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Orders DB\n[Banco de dados: PostgreSQL]",
       "originalText": "Orders DB\n[Banco de dados: PostgreSQL]",
       "fontSize": 18,
@@ -616,7 +664,7 @@
     {
       "id": "db-lid",
       "type": "ellipse",
-      "x": 2084.38,
+      "x": 2249.4300000000003,
       "y": 383.8125,
       "width": 338.4,
       "height": 28,
@@ -638,14 +686,17 @@
       "versionNonce": 964669078,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "topic",
       "type": "rectangle",
-      "x": 2105.98,
+      "x": 2271.03,
       "y": 627.6875,
       "width": 295.2,
       "height": 110,
@@ -680,14 +731,17 @@
           "type": "arrow"
         }
       ],
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "topic-text",
       "type": "text",
-      "x": 2123.98,
+      "x": 2289.03,
       "y": 660.1875,
       "width": 259.2,
       "height": 45.0,
@@ -707,9 +761,12 @@
       "versionNonce": 1866808230,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "order-events\n[Tópico / Stream: Kafka]",
       "originalText": "order-events\n[Tópico / Stream: Kafka]",
       "fontSize": 18,
@@ -724,7 +781,7 @@
     {
       "id": "payment",
       "type": "rectangle",
-      "x": 2562.78,
+      "x": 2761.3300000000004,
       "y": 627.6875,
       "width": 252.0,
       "height": 110,
@@ -759,14 +816,17 @@
           "type": "arrow"
         }
       ],
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "payment-text",
       "type": "text",
-      "x": 2580.78,
+      "x": 2779.3300000000004,
       "y": 648.9375,
       "width": 216.0,
       "height": 67.5,
@@ -786,9 +846,12 @@
       "versionNonce": 342865763,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Payment Worker\n[Worker: Go]\nConsome OrderCreated",
       "originalText": "Payment Worker\n[Worker: Go]\nConsome OrderCreated",
       "fontSize": 18,
@@ -803,7 +866,7 @@
     {
       "id": "psp",
       "type": "rectangle",
-      "x": 2954.78,
+      "x": 3166.1300000000006,
       "y": 627.6875,
       "width": 306.0,
       "height": 110,
@@ -834,14 +897,17 @@
           "type": "arrow"
         }
       ],
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "psp-text",
       "type": "text",
-      "x": 2972.78,
+      "x": 3184.1300000000006,
       "y": 660.1875,
       "width": 270.0,
       "height": 45.0,
@@ -861,9 +927,12 @@
       "versionNonce": 596724165,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964553,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Gateway de pagamento\n[Sistema externo: Stripe]",
       "originalText": "Gateway de pagamento\n[Sistema externo: Stripe]",
       "fontSize": 18,
@@ -878,10 +947,10 @@
     {
       "id": "edge-0",
       "type": "arrow",
-      "x": 476.17999999999995,
+      "x": 482.17999999999995,
       "y": 452.8125,
-      "width": 167.0,
-      "height": 0,
+      "width": 192.54999999999995,
+      "height": 0.0,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -892,9 +961,7 @@
       "opacity": 100,
       "groupIds": [],
       "frameId": null,
-      "roundness": {
-        "type": 2
-      },
+      "roundness": null,
       "seed": 333889689,
       "version": 1,
       "versionNonce": 462382782,
@@ -905,16 +972,19 @@
           "type": "text"
         }
       ],
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
-          0,
-          0
+          0.0,
+          0.0
         ],
         [
-          167.0,
+          192.54999999999995,
           0.0
         ]
       ],
@@ -922,21 +992,32 @@
       "startBinding": {
         "elementId": "customer",
         "focus": 0,
-        "gap": 6
+        "gap": 6,
+        "fixedPoint": [
+          1,
+          0.5
+        ]
       },
       "endBinding": {
         "elementId": "spa",
         "focus": 0,
-        "gap": 6
+        "gap": 6,
+        "fixedPoint": [
+          0,
+          0.5
+        ]
       },
       "startArrowhead": null,
       "endArrowhead": "arrow",
-      "elbowed": false
+      "elbowed": true,
+      "fixedSegments": null,
+      "startIsSpecial": null,
+      "endIsSpecial": null
     },
     {
       "id": "edge-0-label",
       "type": "text",
-      "x": 501.17999999999995,
+      "x": 519.9549999999999,
       "y": 443.4375,
       "width": 117.0,
       "height": 18.75,
@@ -956,9 +1037,12 @@
       "versionNonce": 1639591160,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "1. Faz pedido",
       "originalText": "1. Faz pedido",
       "fontSize": 15,
@@ -973,10 +1057,10 @@
     {
       "id": "edge-1",
       "type": "arrow",
-      "x": 949.18,
+      "x": 992.7299999999999,
       "y": 452.8125,
-      "width": 184.9999999999999,
-      "height": 0,
+      "width": 213.2500000000001,
+      "height": 0.0,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -987,9 +1071,7 @@
       "opacity": 100,
       "groupIds": [],
       "frameId": null,
-      "roundness": {
-        "type": 2
-      },
+      "roundness": null,
       "seed": 722831293,
       "version": 1,
       "versionNonce": 219494903,
@@ -1000,16 +1082,19 @@
           "type": "text"
         }
       ],
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
-          0,
-          0
+          0.0,
+          0.0
         ],
         [
-          184.9999999999999,
+          213.2500000000001,
           0.0
         ]
       ],
@@ -1017,21 +1102,32 @@
       "startBinding": {
         "elementId": "spa",
         "focus": 0,
-        "gap": 6
+        "gap": 6,
+        "fixedPoint": [
+          1,
+          0.5
+        ]
       },
       "endBinding": {
         "elementId": "gw",
         "focus": 0,
-        "gap": 6
+        "gap": 6,
+        "fixedPoint": [
+          0,
+          0.5
+        ]
       },
       "startArrowhead": null,
       "endArrowhead": "arrow",
-      "elbowed": false
+      "elbowed": true,
+      "fixedSegments": null,
+      "startIsSpecial": null,
+      "endIsSpecial": null
     },
     {
       "id": "edge-1-label",
       "type": "text",
-      "x": 974.1799999999998,
+      "x": 1031.855,
       "y": 434.0625,
       "width": 135.0,
       "height": 37.5,
@@ -1051,9 +1147,12 @@
       "versionNonce": 815887679,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "2. POST /orders\n[HTTPS/JSON]",
       "originalText": "2. POST /orders\n[HTTPS/JSON]",
       "fontSize": 15,
@@ -1068,10 +1167,10 @@
     {
       "id": "edge-2",
       "type": "arrow",
-      "x": 1374.1799999999998,
+      "x": 1457.98,
       "y": 452.8125,
-      "width": 158.0,
-      "height": 0,
+      "width": 182.20000000000005,
+      "height": 0.0,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -1082,9 +1181,7 @@
       "opacity": 100,
       "groupIds": [],
       "frameId": null,
-      "roundness": {
-        "type": 2
-      },
+      "roundness": null,
       "seed": 207696844,
       "version": 1,
       "versionNonce": 770902344,
@@ -1095,16 +1192,19 @@
           "type": "text"
         }
       ],
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
-          0,
-          0
+          0.0,
+          0.0
         ],
         [
-          158.0,
+          182.20000000000005,
           0.0
         ]
       ],
@@ -1112,21 +1212,32 @@
       "startBinding": {
         "elementId": "gw",
         "focus": 0,
-        "gap": 6
+        "gap": 6,
+        "fixedPoint": [
+          1,
+          0.5
+        ]
       },
       "endBinding": {
         "elementId": "orders",
         "focus": 0,
-        "gap": 6
+        "gap": 6,
+        "fixedPoint": [
+          0,
+          0.5
+        ]
       },
       "startArrowhead": null,
       "endArrowhead": "arrow",
-      "elbowed": false
+      "elbowed": true,
+      "fixedSegments": null,
+      "startIsSpecial": null,
+      "endIsSpecial": null
     },
     {
       "id": "edge-2-label",
       "type": "text",
-      "x": 1399.1799999999998,
+      "x": 1495.08,
       "y": 434.0625,
       "width": 108.0,
       "height": 37.5,
@@ -1146,9 +1257,12 @@
       "versionNonce": 738639289,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "3. Encaminha\n[gRPC]",
       "originalText": "3. Encaminha\n[gRPC]",
       "fontSize": 15,
@@ -1163,10 +1277,10 @@
     {
       "id": "edge-3",
       "type": "arrow",
-      "x": 1827.3799999999999,
+      "x": 1947.38,
       "y": 452.8125,
-      "width": 257.0000000000002,
-      "height": 0,
+      "width": 296.0500000000002,
+      "height": 0.0,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -1177,9 +1291,7 @@
       "opacity": 100,
       "groupIds": [],
       "frameId": null,
-      "roundness": {
-        "type": 2
-      },
+      "roundness": null,
       "seed": 1296491778,
       "version": 1,
       "versionNonce": 568054228,
@@ -1190,16 +1302,19 @@
           "type": "text"
         }
       ],
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
-          0,
-          0
+          0.0,
+          0.0
         ],
         [
-          257.0000000000002,
+          296.0500000000002,
           0.0
         ]
       ],
@@ -1207,21 +1322,32 @@
       "startBinding": {
         "elementId": "orders",
         "focus": 0,
-        "gap": 6
+        "gap": 6,
+        "fixedPoint": [
+          1,
+          0.5
+        ]
       },
       "endBinding": {
         "elementId": "db",
         "focus": 0,
-        "gap": 6
+        "gap": 6,
+        "fixedPoint": [
+          0,
+          0.5
+        ]
       },
       "startArrowhead": null,
       "endArrowhead": "arrow",
-      "elbowed": false
+      "elbowed": true,
+      "fixedSegments": null,
+      "startIsSpecial": null,
+      "endIsSpecial": null
     },
     {
       "id": "edge-3-label",
       "type": "text",
-      "x": 1888.38,
+      "x": 2027.9050000000002,
       "y": 434.0625,
       "width": 135.0,
       "height": 37.5,
@@ -1241,9 +1367,12 @@
       "versionNonce": 93309106,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "4. Grava pedido\n[SQL/TCP]",
       "originalText": "4. Grava pedido\n[SQL/TCP]",
       "fontSize": 15,
@@ -1258,9 +1387,9 @@
     {
       "id": "edge-4",
       "type": "arrow",
-      "x": 1827.3799999999999,
+      "x": 1947.38,
       "y": 425.3125,
-      "width": 306.20000000000005,
+      "width": 345.25,
       "height": 202.375,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -1272,9 +1401,7 @@
       "opacity": 100,
       "groupIds": [],
       "frameId": null,
-      "roundness": {
-        "type": 2
-      },
+      "roundness": null,
       "seed": 1567087081,
       "version": 1,
       "versionNonce": 986607412,
@@ -1285,16 +1412,27 @@
           "type": "text"
         }
       ],
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
-          0,
-          0
+          0.0,
+          0.0
         ],
         [
-          306.20000000000005,
+          156.7249999999999,
+          0.0
+        ],
+        [
+          156.7249999999999,
+          -202.375
+        ],
+        [
+          345.25,
           -202.375
         ]
       ],
@@ -1302,21 +1440,32 @@
       "startBinding": {
         "elementId": "orders",
         "focus": 0,
-        "gap": 6
+        "gap": 6,
+        "fixedPoint": [
+          1,
+          0.25
+        ]
       },
       "endBinding": {
         "elementId": "redis",
         "focus": 0,
-        "gap": 6
+        "gap": 6,
+        "fixedPoint": [
+          0,
+          0.5
+        ]
       },
       "startArrowhead": null,
       "endArrowhead": "arrow",
-      "elbowed": false
+      "elbowed": true,
+      "fixedSegments": null,
+      "startIsSpecial": null,
+      "endIsSpecial": null
     },
     {
       "id": "edge-4-label",
       "type": "text",
-      "x": 1908.48,
+      "x": 2032.105,
       "y": 305.375,
       "width": 144.0,
       "height": 37.5,
@@ -1336,9 +1485,12 @@
       "versionNonce": 268062141,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Lê/escreve cache\n[RESP]",
       "originalText": "Lê/escreve cache\n[RESP]",
       "fontSize": 15,
@@ -1353,9 +1505,9 @@
     {
       "id": "edge-5",
       "type": "arrow",
-      "x": 1827.3799999999999,
+      "x": 1947.38,
       "y": 480.3125,
-      "width": 278.60000000000014,
+      "width": 317.6500000000001,
       "height": 202.375,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -1367,9 +1519,7 @@
       "opacity": 100,
       "groupIds": [],
       "frameId": null,
-      "roundness": {
-        "type": 2
-      },
+      "roundness": null,
       "seed": 2089750183,
       "version": 1,
       "versionNonce": 1980614225,
@@ -1380,16 +1530,27 @@
           "type": "text"
         }
       ],
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
-          0,
-          0
+          0.0,
+          0.0
         ],
         [
-          278.60000000000014,
+          174.7249999999999,
+          0.0
+        ],
+        [
+          174.7249999999999,
+          202.375
+        ],
+        [
+          317.6500000000001,
           202.375
         ]
       ],
@@ -1397,21 +1558,32 @@
       "startBinding": {
         "elementId": "orders",
         "focus": 0,
-        "gap": 6
+        "gap": 6,
+        "fixedPoint": [
+          1,
+          0.75
+        ]
       },
       "endBinding": {
         "elementId": "topic",
         "focus": 0,
-        "gap": 6
+        "gap": 6,
+        "fixedPoint": [
+          0,
+          0.5
+        ]
       },
       "startArrowhead": null,
       "endArrowhead": "arrow",
-      "elbowed": false
+      "elbowed": true,
+      "fixedSegments": null,
+      "startIsSpecial": null,
+      "endIsSpecial": null
     },
     {
       "id": "edge-5-label",
       "type": "text",
-      "x": 1863.1799999999998,
+      "x": 2018.605,
       "y": 572.125,
       "width": 207.0,
       "height": 18.75,
@@ -1431,9 +1603,12 @@
       "versionNonce": 169222133,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "5. Publica OrderCreated",
       "originalText": "5. Publica OrderCreated",
       "fontSize": 15,
@@ -1448,10 +1623,10 @@
     {
       "id": "edge-6",
       "type": "arrow",
-      "x": 2401.18,
+      "x": 2572.23,
       "y": 682.6875,
-      "width": 161.60000000000036,
-      "height": 0,
+      "width": 183.10000000000036,
+      "height": 0.0,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -1462,9 +1637,7 @@
       "opacity": 100,
       "groupIds": [],
       "frameId": null,
-      "roundness": {
-        "type": 2
-      },
+      "roundness": null,
       "seed": 1185498233,
       "version": 1,
       "versionNonce": 629595553,
@@ -1475,16 +1648,19 @@
           "type": "text"
         }
       ],
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
-          0,
-          0
+          0.0,
+          0.0
         ],
         [
-          161.60000000000036,
+          183.10000000000036,
           0.0
         ]
       ],
@@ -1492,21 +1668,32 @@
       "startBinding": {
         "elementId": "topic",
         "focus": 0,
-        "gap": 6
+        "gap": 6,
+        "fixedPoint": [
+          1,
+          0.5
+        ]
       },
       "endBinding": {
         "elementId": "payment",
         "focus": 0,
-        "gap": 6
+        "gap": 6,
+        "fixedPoint": [
+          0,
+          0.5
+        ]
       },
       "startArrowhead": null,
       "endArrowhead": "arrow",
-      "elbowed": false
+      "elbowed": true,
+      "fixedSegments": null,
+      "startIsSpecial": null,
+      "endIsSpecial": null
     },
     {
       "id": "edge-6-label",
       "type": "text",
-      "x": 2436.98,
+      "x": 2618.78,
       "y": 673.3125,
       "width": 90.0,
       "height": 18.75,
@@ -1526,9 +1713,12 @@
       "versionNonce": 1349993688,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "6. Consome",
       "originalText": "6. Consome",
       "fontSize": 15,
@@ -1543,10 +1733,10 @@
     {
       "id": "edge-7",
       "type": "arrow",
-      "x": 2814.78,
+      "x": 3019.3300000000004,
       "y": 682.6875,
-      "width": 140.0,
-      "height": 0,
+      "width": 140.80000000000018,
+      "height": 0.0,
       "angle": 0,
       "strokeColor": "#1e1e1e",
       "backgroundColor": "transparent",
@@ -1557,9 +1747,7 @@
       "opacity": 100,
       "groupIds": [],
       "frameId": null,
-      "roundness": {
-        "type": 2
-      },
+      "roundness": null,
       "seed": 1328261054,
       "version": 1,
       "versionNonce": 1901493144,
@@ -1570,16 +1758,19 @@
           "type": "text"
         }
       ],
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
-          0,
-          0
+          0.0,
+          0.0
         ],
         [
-          140.0,
+          140.80000000000018,
           0.0
         ]
       ],
@@ -1587,21 +1778,32 @@
       "startBinding": {
         "elementId": "payment",
         "focus": 0,
-        "gap": 6
+        "gap": 6,
+        "fixedPoint": [
+          1,
+          0.5
+        ]
       },
       "endBinding": {
         "elementId": "psp",
         "focus": 0,
-        "gap": 6
+        "gap": 6,
+        "fixedPoint": [
+          0,
+          0.5
+        ]
       },
       "startArrowhead": null,
       "endArrowhead": "arrow",
-      "elbowed": false
+      "elbowed": true,
+      "fixedSegments": null,
+      "startIsSpecial": null,
+      "endIsSpecial": null
     },
     {
       "id": "edge-7-label",
       "type": "text",
-      "x": 2848.78,
+      "x": 3053.7300000000005,
       "y": 663.9375,
       "width": 72.0,
       "height": 37.5,
@@ -1621,9 +1823,12 @@
       "versionNonce": 776605305,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "7. Cobra\n[HTTPS]",
       "originalText": "7. Cobra\n[HTTPS]",
       "fontSize": 15,
@@ -1658,9 +1863,12 @@
       "versionNonce": 412936599,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Legenda",
       "originalText": "Legenda",
       "fontSize": 20,
@@ -1695,9 +1903,12 @@
       "versionNonce": 149368554,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "legend-k-person-t",
@@ -1722,9 +1933,12 @@
       "versionNonce": 1420052173,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Pessoa",
       "originalText": "Pessoa",
       "fontSize": 16,
@@ -1761,9 +1975,12 @@
       "versionNonce": 1660151622,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "legend-k-client-t",
@@ -1788,9 +2005,12 @@
       "versionNonce": 2115747111,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Cliente",
       "originalText": "Cliente",
       "fontSize": 16,
@@ -1827,9 +2047,12 @@
       "versionNonce": 1836780820,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "legend-k-gateway-t",
@@ -1854,9 +2077,12 @@
       "versionNonce": 1860759514,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Gateway",
       "originalText": "Gateway",
       "fontSize": 16,
@@ -1893,9 +2119,12 @@
       "versionNonce": 816314860,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "legend-k-service-t",
@@ -1920,9 +2149,12 @@
       "versionNonce": 973691210,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Serviço",
       "originalText": "Serviço",
       "fontSize": 16,
@@ -1959,9 +2191,12 @@
       "versionNonce": 1791238512,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "legend-k-cache-t",
@@ -1986,9 +2221,12 @@
       "versionNonce": 349297013,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Cache",
       "originalText": "Cache",
       "fontSize": 16,
@@ -2025,9 +2263,12 @@
       "versionNonce": 762938026,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "legend-k-database-lid",
@@ -2054,9 +2295,12 @@
       "versionNonce": 1439190227,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673378,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "legend-k-database-t",
@@ -2081,9 +2325,12 @@
       "versionNonce": 1507147648,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673379,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Banco de dados",
       "originalText": "Banco de dados",
       "fontSize": 16,
@@ -2120,9 +2367,12 @@
       "versionNonce": 1467907437,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673379,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "legend-k-topic-t",
@@ -2147,9 +2397,12 @@
       "versionNonce": 153335724,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673379,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Tópico / Stream",
       "originalText": "Tópico / Stream",
       "fontSize": 16,
@@ -2186,9 +2439,12 @@
       "versionNonce": 1363605490,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673379,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "legend-k-worker-t",
@@ -2213,9 +2469,12 @@
       "versionNonce": 1147056644,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673379,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Worker",
       "originalText": "Worker",
       "fontSize": 16,
@@ -2252,9 +2511,12 @@
       "versionNonce": 525727462,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673379,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "legend-k-external-t",
@@ -2279,9 +2541,12 @@
       "versionNonce": 992696250,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673379,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Sistema externo",
       "originalText": "Sistema externo",
       "fontSize": 16,
@@ -2318,9 +2583,12 @@
       "versionNonce": 579708538,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673379,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -2361,9 +2629,12 @@
       "versionNonce": 1987262418,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673379,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Chamada síncrona (request/response)",
       "originalText": "Chamada síncrona (request/response)",
       "fontSize": 16,
@@ -2400,9 +2671,12 @@
       "versionNonce": 1477816547,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673379,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -2443,9 +2717,12 @@
       "versionNonce": 471619988,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964554,
+      "updated": 1798636673379,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Assíncrono (evento/mensagem)",
       "originalText": "Assíncrono (evento/mensagem)",
       "fontSize": 16,

@@ -5,6 +5,8 @@ A spec describes the diagram. The generator handles layout, colors, legend, bind
 ## Contents
 - [Architecture (`"type": "architecture"`, the default)](#architecture-type-architecture-the-default)
 - [Sequence (`"type": "sequence"`)](#sequence-type-sequence)
+- [Palettes](#palettes)
+- [Updating](#updating)
 - [Commands](#commands)
 
 ## Architecture (`"type": "architecture"`, the default)
@@ -41,6 +43,9 @@ A spec describes the diagram. The generator handles layout, colors, legend, bind
 | `direction` | Mermaid direction (`LR` default, `TD`) |
 | `c4Labels` | `true` (default) shows `[Type: Technology]`; `false` shows only `[Technology]` |
 | `legend` | `true` (default) adds a legend with only the kinds and line styles the diagram uses |
+| `arrows` | `"elbow"` (default): right-angled Excalidraw elbow arrows, each in its own lane between columns. `"straight"`: diagonal lines |
+| `palette` | `"default"`, `"high-contrast"`, or a path (relative to the spec) to a palette JSON. `--palette` overrides it. See "Palettes" below |
+| `base` | Path to an existing `.excalidraw` to update (same as `--base`). See "Updating" below |
 
 ### Boundary fields
 | Field | Description |
@@ -112,13 +117,33 @@ A boundary wraps the nodes that point at it plus its child boundaries. Nodes sho
 - `fragment`: `alt`, `opt`, `loop`, `par`, `critical`, `break`. `else` holds the extra sections (`else` for `alt`, `and` for `par`). Fragments can be nested.
 - Activation bars are automatic: a sync call A→B keeps B active until B's last return to A before A calls B again. In Mermaid this becomes matching `+`/`-`.
 
+## Palettes
+A palette file sets the shape, fill and border of every `kind`, the line and head of every edge `style`, and global `style` values (`stroke`, `muted`, `boundary`, `roughness`, `strokeWidth`, `fontFamily`). Shipped: `assets/palette.json` (default) and `assets/palette-high-contrast.json`. A custom palette only needs the keys it changes; the rest come from the default.
+```json
+{"name": "acme", "style": {"roughness": 0, "fontFamily": 2},
+ "kinds": {"service": {"shape": "rectangle", "fill": "#ffd6e7", "border": "solid"}}}
+```
+`shape`: `rectangle`, `ellipse`, `diamond`, `cylinder`. `border` / `line`: `solid`, `dashed`, `dotted`.
+
+## Updating
+`--base old.excalidraw` (or `"base"`) regenerates the diagram on top of an existing file:
+- boxes whose **id** is in both keep their position, and their size if the user made it larger;
+- new boxes are placed clear of the kept ones;
+- elements without the generator's mark (`customData.sdd`) are treated as hand-made and kept, minus references to boxes that no longer exist;
+- arrows, boundaries, title and legend are recomputed.
+
+Get the ids to reuse with `--list-nodes old.excalidraw`. Every element the generator writes carries `"customData": {"sdd": true}`; Excalidraw keeps it when the user edits the file.
+
 ## Commands
 ```bash
 python3 scripts/diagram_gen.py spec.json -o out            # .excalidraw + .mmd
 python3 scripts/diagram_gen.py spec.json -o out --only mermaid
-python3 scripts/diagram_gen.py spec.json -o out --lang pt-BR
+python3 scripts/diagram_gen.py spec.json -o out --lang pt-BR --palette high-contrast
+python3 scripts/diagram_gen.py spec.json -o out --base out.excalidraw   # update in place
+python3 scripts/diagram_gen.py --list-nodes out.excalidraw
 python3 scripts/diagram_gen.py --validate out.excalidraw
+python3 scripts/render_png.py out.excalidraw               # lint + PNG review
 ```
-Exit codes: `0` ok, `1` validation error, `2` spec error (unknown node, participant or fragment).
+Exit codes: `0` ok, `1` validation error, `2` spec error (unknown node, participant, fragment, palette or base file).
 
 Full examples: `assets/example-architecture.json`, `assets/example-sequence.json` and their `*.pt-BR.json` versions.

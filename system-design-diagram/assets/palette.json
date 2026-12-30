@@ -1,0 +1,127 @@
+{
+  "name": "default",
+  "description": "Pastel fills by role, hand-drawn strokes (Excalifont). Matches references/notation.md.",
+  "style": {
+    "stroke": "#1e1e1e",
+    "muted": "#495057",
+    "boundary": "#868e96",
+    "roughness": 1,
+    "strokeWidth": 2,
+    "fontFamily": 5
+  },
+  "kinds": {
+    "person": {
+      "shape": "ellipse",
+      "fill": "#d0bfff",
+      "border": "solid"
+    },
+    "client": {
+      "shape": "rectangle",
+      "fill": "#a5d8ff",
+      "border": "solid"
+    },
+    "gateway": {
+      "shape": "rectangle",
+      "fill": "#99e9f2",
+      "border": "solid"
+    },
+    "lb": {
+      "shape": "rectangle",
+      "fill": "#99e9f2",
+      "border": "solid"
+    },
+    "cdn": {
+      "shape": "rectangle",
+      "fill": "#99e9f2",
+      "border": "solid"
+    },
+    "service": {
+      "shape": "rectangle",
+      "fill": "#b2f2bb",
+      "border": "solid"
+    },
+    "worker": {
+      "shape": "rectangle",
+      "fill": "#b2f2bb",
+      "border": "solid"
+    },
+    "function": {
+      "shape": "rectangle",
+      "fill": "#b2f2bb",
+      "border": "solid"
+    },
+    "component": {
+      "shape": "rectangle",
+      "fill": "#d3f9d8",
+      "border": "solid"
+    },
+    "database": {
+      "shape": "cylinder",
+      "fill": "#ffec99",
+      "border": "solid"
+    },
+    "storage": {
+      "shape": "cylinder",
+      "fill": "#ffec99",
+      "border": "solid"
+    },
+    "search": {
+      "shape": "rectangle",
+      "fill": "#ffec99",
+      "border": "solid"
+    },
+    "cache": {
+      "shape": "rectangle",
+      "fill": "#ffd8a8",
+      "border": "solid"
+    },
+    "queue": {
+      "shape": "rectangle",
+      "fill": "#ffc9c9",
+      "border": "solid"
+    },
+    "topic": {
+      "shape": "rectangle",
+      "fill": "#ffc9c9",
+      "border": "solid"
+    },
+    "external": {
+      "shape": "rectangle",
+      "fill": "#e9ecef",
+      "border": "dashed"
+    },
+    "system": {
+      "shape": "rectangle",
+      "fill": "#a5d8ff",
+      "border": "solid"
+    },
+    "decision": {
+      "shape": "diamond",
+      "fill": "#fff3bf",
+      "border": "solid"
+    },
+    "note": {
+      "shape": "rectangle",
+      "fill": "#fff9db",
+      "border": "dotted"
+    }
+  },
+  "edges": {
+    "sync": {
+      "line": "solid",
+      "head": "arrow"
+    },
+    "async": {
+      "line": "dashed",
+      "head": "arrow"
+    },
+    "return": {
+      "line": "dotted",
+      "head": "arrow"
+    },
+    "data": {
+      "line": "solid",
+      "head": "triangle"
+    }
+  }
+}

@@ -26,9 +26,12 @@
       "versionNonce": 239081664,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Sequence: create order",
       "originalText": "Sequence: create order",
       "fontSize": 32,
@@ -63,9 +66,12 @@
       "versionNonce": 1592467582,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Order System · POST /orders · happy path + payment declined",
       "originalText": "Order System · POST /orders · happy path + payment declined",
       "fontSize": 18,
@@ -107,9 +113,12 @@
           "type": "text"
         }
       ],
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "p-client-t",
@@ -134,9 +143,12 @@
       "versionNonce": 299655413,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "App",
       "originalText": "App",
       "fontSize": 16,
@@ -171,9 +183,12 @@
       "versionNonce": 220106708,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -220,9 +235,12 @@
           "type": "text"
         }
       ],
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "p-gw-t",
@@ -247,9 +265,12 @@
       "versionNonce": 1171165723,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "API Gateway\n[Kong]",
       "originalText": "API Gateway\n[Kong]",
       "fontSize": 16,
@@ -284,9 +305,12 @@
       "versionNonce": 1268073013,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -333,9 +357,12 @@
           "type": "text"
         }
       ],
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "p-orders-t",
@@ -360,9 +387,12 @@
       "versionNonce": 201209006,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Order Service",
       "originalText": "Order Service",
       "fontSize": 16,
@@ -397,9 +427,12 @@
       "versionNonce": 499635469,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -446,9 +479,12 @@
           "type": "text"
         }
       ],
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "p-db-t",
@@ -473,9 +509,12 @@
       "versionNonce": 1205264596,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Orders DB\n[PostgreSQL]",
       "originalText": "Orders DB\n[PostgreSQL]",
       "fontSize": 16,
@@ -510,9 +549,12 @@
       "versionNonce": 1537640409,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -559,9 +601,12 @@
           "type": "text"
         }
       ],
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "p-psp-t",
@@ -586,9 +631,12 @@
       "versionNonce": 900911955,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Payment provider\n[Stripe]",
       "originalText": "Payment provider\n[Stripe]",
       "fontSize": 16,
@@ -623,9 +671,12 @@
       "versionNonce": 964669078,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -672,9 +723,12 @@
           "type": "text"
         }
       ],
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "p-kafka-t",
@@ -699,9 +753,12 @@
       "versionNonce": 1866808230,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "order-events\n[Kafka]",
       "originalText": "order-events\n[Kafka]",
       "fontSize": 16,
@@ -736,9 +793,12 @@
       "versionNonce": 1629526406,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -778,9 +838,12 @@
       "versionNonce": 342865763,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "frag-1",
@@ -805,9 +868,12 @@
       "versionNonce": 462382782,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "frag-1-else-0",
@@ -832,9 +898,12 @@
       "versionNonce": 815887679,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -874,9 +943,12 @@
       "versionNonce": 568054228,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "act-1",
@@ -901,9 +973,12 @@
       "versionNonce": 93309106,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "act-2",
@@ -928,9 +1003,12 @@
       "versionNonce": 986607412,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "act-3",
@@ -955,9 +1033,12 @@
       "versionNonce": 268062141,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "frag-0-tag",
@@ -987,9 +1068,12 @@
           "type": "text"
         }
       ],
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "frag-0-tag-t",
@@ -1014,9 +1098,12 @@
       "versionNonce": 596724165,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "loop [up to 3 retries, exponential backoff]",
       "originalText": "loop [up to 3 retries, exponential backoff]",
       "fontSize": 14,
@@ -1056,9 +1143,12 @@
           "type": "text"
         }
       ],
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "frag-1-tag-t",
@@ -1083,9 +1173,12 @@
       "versionNonce": 219494903,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "alt [payment approved]",
       "originalText": "alt [payment approved]",
       "fontSize": 14,
@@ -1125,9 +1218,12 @@
           "type": "text"
         }
       ],
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "frag-1-else-0-tag-t",
@@ -1152,9 +1248,12 @@
       "versionNonce": 738639289,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "else [declined]",
       "originalText": "else [declined]",
       "fontSize": 14,
@@ -1191,9 +1290,12 @@
       "versionNonce": 1980614225,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -1236,9 +1338,12 @@
       "versionNonce": 169222133,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "1. POST /orders (Idempotency-Key)",
       "originalText": "1. POST /orders (Idempotency-Key)",
       "fontSize": 15,
@@ -1275,9 +1380,12 @@
       "versionNonce": 629595553,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -1320,9 +1428,12 @@
       "versionNonce": 1349993688,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673414,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "2. createOrder()",
       "originalText": "2. createOrder()",
       "fontSize": 15,
@@ -1357,9 +1468,12 @@
       "versionNonce": 1901493144,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673415,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "note-2-t",
@@ -1384,9 +1498,12 @@
       "versionNonce": 776605305,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964599,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Transactional outbox: order + event in one transaction",
       "originalText": "Transactional outbox: order + event in one transaction",
       "fontSize": 14,
@@ -1423,9 +1540,12 @@
       "versionNonce": 412936599,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -1468,9 +1588,12 @@
       "versionNonce": 149368554,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "3. INSERT order + outbox",
       "originalText": "3. INSERT order + outbox",
       "fontSize": 15,
@@ -1507,9 +1630,12 @@
       "versionNonce": 1420052173,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -1552,9 +1678,12 @@
       "versionNonce": 1660151622,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "4. ok",
       "originalText": "4. ok",
       "fontSize": 15,
@@ -1591,9 +1720,12 @@
       "versionNonce": 2115747111,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -1636,9 +1768,12 @@
       "versionNonce": 1836780820,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "5. POST /charges",
       "originalText": "5. POST /charges",
       "fontSize": 15,
@@ -1675,9 +1810,12 @@
       "versionNonce": 1860759514,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -1720,9 +1858,12 @@
       "versionNonce": 816314860,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "6. charge result",
       "originalText": "6. charge result",
       "fontSize": 15,
@@ -1759,9 +1900,12 @@
       "versionNonce": 973691210,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -1804,9 +1948,12 @@
       "versionNonce": 1791238512,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "7. publish OrderPaid",
       "originalText": "7. publish OrderPaid",
       "fontSize": 15,
@@ -1843,9 +1990,12 @@
       "versionNonce": 349297013,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -1888,9 +2038,12 @@
       "versionNonce": 762938026,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "8. 201 Created",
       "originalText": "8. 201 Created",
       "fontSize": 15,
@@ -1927,9 +2080,12 @@
       "versionNonce": 1439190227,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -1972,9 +2128,12 @@
       "versionNonce": 1507147648,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "9. publish OrderRejected",
       "originalText": "9. publish OrderRejected",
       "fontSize": 15,
@@ -2011,9 +2170,12 @@
       "versionNonce": 1467907437,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -2056,9 +2218,12 @@
       "versionNonce": 153335724,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "10. 402 Payment Required",
       "originalText": "10. 402 Payment Required",
       "fontSize": 15,
@@ -2095,9 +2260,12 @@
       "versionNonce": 1363605490,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -2140,9 +2308,12 @@
       "versionNonce": 1147056644,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "11. HTTP response",
       "originalText": "11. HTTP response",
       "fontSize": 15,
@@ -2177,9 +2348,12 @@
       "versionNonce": 525727462,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Legend",
       "originalText": "Legend",
       "fontSize": 20,
@@ -2216,9 +2390,12 @@
       "versionNonce": 992696250,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -2259,9 +2436,12 @@
       "versionNonce": 579708538,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Synchronous call (request/response)",
       "originalText": "Synchronous call (request/response)",
       "fontSize": 16,
@@ -2298,9 +2478,12 @@
       "versionNonce": 1987262418,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -2341,9 +2524,12 @@
       "versionNonce": 1477816547,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Return / response",
       "originalText": "Return / response",
       "fontSize": 16,
@@ -2380,9 +2566,12 @@
       "versionNonce": 471619988,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "points": [
         [
           0,
@@ -2423,9 +2612,12 @@
       "versionNonce": 696391872,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Asynchronous (event/message)",
       "originalText": "Asynchronous (event/message)",
       "fontSize": 16,
@@ -2460,9 +2652,12 @@
       "versionNonce": 1649940839,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "legend-act-t",
@@ -2487,9 +2682,12 @@
       "versionNonce": 120125831,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Active (processing)",
       "originalText": "Active (processing)",
       "fontSize": 16,
@@ -2524,9 +2722,12 @@
       "versionNonce": 1764807638,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
-      "locked": false
+      "locked": false,
+      "customData": {
+        "sdd": true
+      }
     },
     {
       "id": "legend-frag-t",
@@ -2551,9 +2752,12 @@
       "versionNonce": 1728822696,
       "isDeleted": false,
       "boundElements": null,
-      "updated": 1798469964600,
+      "updated": 1798636673415,
       "link": null,
       "locked": false,
+      "customData": {
+        "sdd": true
+      },
       "text": "Fragment (alt / opt / loop / par)",
       "originalText": "Fragment (alt / opt / loop / par)",
       "fontSize": 16,

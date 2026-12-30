@@ -52,8 +52,9 @@ system-design-diagram/        ← the skill (copy this folder)
 │   ├── formats.md            ← Excalidraw, FigJam, Mermaid, PlantUML
 │   ├── interview-mode.md     ← interview and design review playbook
 │   └── spec-format.md        ← generator JSON spec
-├── scripts/diagram_gen.py    ← JSON spec → .excalidraw + .mmd
-└── assets/                   ← example specs and outputs
+├── scripts/diagram_gen.py    ← JSON spec → .excalidraw + .mmd (new or updated)
+├── scripts/render_png.py     ← layout lint + PNG render for review
+└── assets/                   ← example specs and outputs, color palettes
 examples/                     ← more specs (URL shortener, multi-AZ deployment)
 docs/                         ← demo GIF and the script that builds it
 evals/                        ← evaluation scenarios, grader and runner
@@ -110,10 +111,14 @@ What the generator handles for you:
 - lays out layers from left to right, including when the flow has cycles;
 - orders nodes to reduce arrow crossings and widens gaps to fit long labels;
 - grows boxes to fit their text, and draws databases and object storage as cylinders;
-- spreads arrows that share a side of a box, and routes arrows around boxes instead of through them;
+- draws right-angled Excalidraw elbow arrows that re-route themselves when you move boxes, gives each one its own lane between columns, spreads arrows that share a side of a box, and routes around boxes instead of through them (`"arrows": "straight"` for diagonal lines);
 - nests boundaries (Region > VPC > AZ) with `"parent"`;
 - binds arrows and labels to their boxes, so they follow when you move things in Excalidraw;
-- builds a legend with only the shapes and line styles the diagram actually uses, in English or Portuguese.
+- builds a legend with only the shapes and line styles the diagram actually uses, in English or Portuguese;
+- takes its colors from a theme file: `default`, `high-contrast` for slides, or your own brand palette (`--palette`);
+- **updates an existing diagram** (`--base old.excalidraw`): boxes stay where you dragged them, your hand-made notes and shapes are kept, and only what changed is added or removed.
+
+Before delivering, the skill reviews its own output with `scripts/render_png.py`. A layout lint catches overlapping boxes, overflowing text, arrows crossing boxes or running on top of each other, and colliding labels. When Node and Playwright are available, it also renders a PNG with the real Excalidraw engine so the agent can look at the result and fix it.
 
 Sequence diagrams get UML fragments (`alt`, `opt`, `loop`, `par`, `critical`, `break`) and activation bars, which are worked out from each sync call and its return. The same spec also produces Mermaid, with matching `+`/`-` activations.
 
@@ -140,7 +145,7 @@ docs/demo/build.sh
 
 `evals/` measures whether the skill actually helps, following the [Agent Skills best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices): real prompts, a baseline without the skill, and the same tasks on every model you plan to use.
 
-- [`evals/evals.json`](evals/evals.json): 10 scenarios in English and Portuguese: container, context, sequence with failure paths, multi-AZ deployment, from a `docker-compose.yml`, FigJam/Mermaid, ERD, interview mode, and a vague request that should get a question instead of a made-up diagram. Each one has a rubric (`expected_behavior`) and objective `checks`.
+- [`evals/evals.json`](evals/evals.json): 11 scenarios in English and Portuguese: container, context, sequence with failure paths, multi-AZ deployment, updating a hand-edited diagram, from a `docker-compose.yml`, FigJam/Mermaid, ERD, interview mode, and a vague request that should get a question instead of a made-up diagram. Each one has a rubric (`expected_behavior`) and objective `checks`.
 - [`evals/grade.py`](evals/grade.py) checks the files an agent wrote:
   - the `.excalidraw` file is valid;
   - the title states the diagram type;

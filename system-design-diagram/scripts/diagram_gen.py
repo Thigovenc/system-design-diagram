@@ -11,6 +11,8 @@ Usage:
   python3 diagram_gen.py spec.json -o out --only excalidraw
   python3 diagram_gen.py spec.json -o out --lang pt-BR  # override the spec's language
   python3 diagram_gen.py --validate file.excalidraw     # validate an existing file
+  python3 diagram_gen.py spec.json -o out --base old.excalidraw   # update, keeping the layout
+  python3 diagram_gen.py --list-nodes old.excalidraw    # ids/labels to reuse in an update spec
 
 Spec types ("type" field):
   - "architecture" (default): context, container, component, deployment, data flow...
@@ -20,6 +22,7 @@ See ../references/spec-format.md and ../assets/*.json.
 """
 import argparse
 import json
+import os
 import random
 import sys
 import time
@@ -28,36 +31,89 @@ from collections import defaultdict, deque
 # --------------------------------------------------------------------------
 # Visual language (keep in sync with references/notation.md)
 # --------------------------------------------------------------------------
-STROKE = "#1e1e1e"
-KINDS = {
-    # kind: (shape, background, stroke style)
-    "person":    ("ellipse",   "#d0bfff", "solid"),
-    "client":    ("rectangle", "#a5d8ff", "solid"),
-    "gateway":   ("rectangle", "#99e9f2", "solid"),
-    "lb":        ("rectangle", "#99e9f2", "solid"),
-    "cdn":       ("rectangle", "#99e9f2", "solid"),
-    "service":   ("rectangle", "#b2f2bb", "solid"),
-    "worker":    ("rectangle", "#b2f2bb", "solid"),
-    "function":  ("rectangle", "#b2f2bb", "solid"),
-    "component": ("rectangle", "#d3f9d8", "solid"),
-    "database":  ("cylinder",  "#ffec99", "solid"),
-    "storage":   ("cylinder",  "#ffec99", "solid"),
-    "search":    ("rectangle", "#ffec99", "solid"),
-    "cache":     ("rectangle", "#ffd8a8", "solid"),
-    "queue":     ("rectangle", "#ffc9c9", "solid"),
-    "topic":     ("rectangle", "#ffc9c9", "solid"),
-    "external":  ("rectangle", "#e9ecef", "dashed"),
-    "system":    ("rectangle", "#a5d8ff", "solid"),
-    "decision":  ("diamond",   "#fff3bf", "solid"),
-    "note":      ("rectangle", "#fff9db", "dotted"),
+# Colors, shapes and line styles come from a palette file (assets/palette*.json), so the
+# skill can be re-themed in one place. _BUILTIN mirrors assets/palette.json and is used
+# when that file is missing, so the generator never fails just because a theme is absent.
+PALETTE_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets"))
+_BUILTIN = {
+    "name": "default",
+    "style": {"stroke": "#1e1e1e", "muted": "#495057", "boundary": "#868e96",
+              "roughness": 1, "strokeWidth": 2, "fontFamily": 5},
+    "kinds": {k: {"shape": s, "fill": f, "border": b} for k, (s, f, b) in {
+        "person": ("ellipse", "#d0bfff", "solid"), "client": ("rectangle", "#a5d8ff", "solid"),
+        "gateway": ("rectangle", "#99e9f2", "solid"), "lb": ("rectangle", "#99e9f2", "solid"),
+        "cdn": ("rectangle", "#99e9f2", "solid"), "service": ("rectangle", "#b2f2bb", "solid"),
+        "worker": ("rectangle", "#b2f2bb", "solid"), "function": ("rectangle", "#b2f2bb", "solid"),
+        "component": ("rectangle", "#d3f9d8", "solid"), "database": ("cylinder", "#ffec99", "solid"),
+        "storage": ("cylinder", "#ffec99", "solid"), "search": ("rectangle", "#ffec99", "solid"),
+        "cache": ("rectangle", "#ffd8a8", "solid"), "queue": ("rectangle", "#ffc9c9", "solid"),
+        "topic": ("rectangle", "#ffc9c9", "solid"), "external": ("rectangle", "#e9ecef", "dashed"),
+        "system": ("rectangle", "#a5d8ff", "solid"), "decision": ("diamond", "#fff3bf", "solid"),
+        "note": ("rectangle", "#fff9db", "dotted")}.items()},
+    "edges": {"sync": {"line": "solid", "head": "arrow"}, "async": {"line": "dashed", "head": "arrow"},
+              "return": {"line": "dotted", "head": "arrow"}, "data": {"line": "solid", "head": "triangle"}},
 }
-EDGE_STYLES = {
-    # style: (stroke style, end arrowhead)
-    "sync":   ("solid",  "arrow"),
-    "async":  ("dashed", "arrow"),
-    "return": ("dotted", "arrow"),
-    "data":   ("solid",  "triangle"),
-}
+SHAPES_OK = {"rectangle", "ellipse", "diamond", "cylinder"}
+GEN_MARK = "sdd"   # customData key on every element the generator creates
+LINES_OK = {"solid", "dashed", "dotted"}
+KINDS, EDGE_STYLES = {}, {}
+STROKE = MUTED = BOUNDARY = None
+ROUGHNESS, STROKE_W, FONT = 1, 2, 5
+
+
+def available_palettes():
+    names = []
+    for f in sorted(os.listdir(PALETTE_DIR)) if os.path.isdir(PALETTE_DIR) else []:
+        if f == "palette.json":
+            names.append("default")
+        elif f.startswith("palette-") and f.endswith(".json"):
+            names.append(f[len("palette-"):-len(".json")])
+    return sorted(names, key=lambda n: (n != "default", n))
+
+
+def load_palette(ref=None, base_dir=None):
+    """ref: None/"default", a palette name ("high-contrast") or a path to a JSON file
+    (relative paths are resolved against base_dir, normally the spec's folder)."""
+    if not ref or ref == "default":
+        path = os.path.join(PALETTE_DIR, "palette.json")
+        if not os.path.exists(path):
+            return _BUILTIN
+    elif ref.endswith(".json"):
+        path = ref if os.path.isabs(ref) else os.path.join(base_dir or os.getcwd(), ref)
+    else:
+        path = os.path.join(PALETTE_DIR, f"palette-{ref}.json")
+    if not os.path.exists(path):
+        raise ValueError(f"Palette {ref!r} not found ({path}). "
+                         f"Available: {', '.join(available_palettes()) or 'default'}")
+    with open(path, encoding="utf-8") as f:
+        pal = json.load(f)
+    # fill gaps from the built-in palette so a custom theme can override only a few kinds
+    merged = {"name": pal.get("name", ref), "style": dict(_BUILTIN["style"], **pal.get("style", {})),
+              "kinds": dict(_BUILTIN["kinds"], **pal.get("kinds", {})),
+              "edges": dict(_BUILTIN["edges"], **pal.get("edges", {}))}
+    for k, v in merged["kinds"].items():
+        if v.get("shape") not in SHAPES_OK or v.get("border") not in LINES_OK:
+            raise ValueError(f"Palette {merged['name']!r}, kind {k!r}: shape must be one of "
+                             f"{sorted(SHAPES_OK)} and border one of {sorted(LINES_OK)}")
+    for k, v in merged["edges"].items():
+        if v.get("line") not in LINES_OK:
+            raise ValueError(f"Palette {merged['name']!r}, edge style {k!r}: line must be one of "
+                             f"{sorted(LINES_OK)}")
+    return merged
+
+
+def apply_palette(pal):
+    global STROKE, MUTED, BOUNDARY, ROUGHNESS, STROKE_W, FONT
+    KINDS.clear()
+    KINDS.update({k: (v["shape"], v["fill"], v["border"]) for k, v in pal["kinds"].items()})
+    EDGE_STYLES.clear()
+    EDGE_STYLES.update({k: (v["line"], v["head"]) for k, v in pal["edges"].items()})
+    st = pal["style"]
+    STROKE, MUTED, BOUNDARY = st["stroke"], st["muted"], st["boundary"]
+    ROUGHNESS, STROKE_W, FONT = st["roughness"], st["strokeWidth"], st["fontFamily"]
+
+
+apply_palette(load_palette())
 
 I18N = {
     "en": {
@@ -102,7 +158,6 @@ LANG_ALIASES = {"pt": "pt-BR", "pt-br": "pt-BR", "pt_br": "pt-BR", "en-us": "en"
 NODE_W, NODE_H = 240, 110
 GAP_X, GAP_Y = 140, 70
 MARGIN_X, MARGIN_Y = 80, 160
-FONT = 5        # 5 = Excalifont (current hand-drawn default); 1 = Virgil; 2 = Helvetica; 3 = Cascadia
 FONT_SIZE = 18
 EDGE_FONT = 15
 LINE_H = 1.25
@@ -127,11 +182,13 @@ def _base(eid, etype, x, y, w, h, **kw):
     el = {
         "id": eid, "type": etype, "x": x, "y": y, "width": w, "height": h,
         "angle": 0, "strokeColor": STROKE, "backgroundColor": "transparent",
-        "fillStyle": "solid", "strokeWidth": 2, "strokeStyle": "solid",
-        "roughness": 1, "opacity": 100, "groupIds": [], "frameId": None,
+        "fillStyle": "solid", "strokeWidth": STROKE_W, "strokeStyle": "solid",
+        "roughness": ROUGHNESS, "opacity": 100, "groupIds": [], "frameId": None,
         "roundness": None, "seed": _rid(), "version": 1, "versionNonce": _rid(),
         "isDeleted": False, "boundElements": None, "updated": _now(),
         "link": None, "locked": False,
+        # marks elements this generator owns, so --base can tell them from hand-made ones
+        "customData": {GEN_MARK: True},
     }
     el.update(kw)
     return el
@@ -145,11 +202,11 @@ def _text_size(text, size):
 
 
 def _text(eid, text, x, y, size=FONT_SIZE, container=None, align="center",
-          valign="middle", color=STROKE, font=FONT):
+          valign="middle", color=None, font=None):
     w, h = _text_size(text, size)
     return _base(eid, "text", x, y, w, h,
-                 strokeColor=color, text=text, originalText=text,
-                 fontSize=size, fontFamily=font, textAlign=align,
+                 strokeColor=color or STROKE, text=text, originalText=text,
+                 fontSize=size, fontFamily=font or FONT, textAlign=align,
                  verticalAlign=valign, containerId=container,
                  lineHeight=LINE_H, autoResize=True, baseline=int(size * 0.9))
 
@@ -325,7 +382,9 @@ def layout(spec, t):
             continue
         lo, hi = min(a, b), max(a, b)
         lw, _ = _text_size(_edge_label(e) or " ", EDGE_FONT)
-        need = (lw + 50) / (hi - lo) - NODE_W * (hi - lo - 1) / (hi - lo)
+        # Excalifont runs ~15% wider than the 0.6 em estimate; 70px keeps the arrowhead
+        # and a little line visible on both sides of the label
+        need = (lw * 1.15 + 70) / (hi - lo) - NODE_W * (hi - lo - 1) / (hi - lo)
         for k in range(lo, hi):
             gaps[k] = max(gaps[k], need)
     for k in range(max_layer):
@@ -411,8 +470,83 @@ def assign_ports(edges, pos):
         lo, hi = (0.25, 0.75) if n > 1 else (0.5, 0.5)
         for k, (i, end, _) in enumerate(items):
             frac = 0.5 if n == 1 else lo + (hi - lo) * k / (n - 1)
-            ports[(i, end)] = side_point(pos[nid], side, frac)
+            ports[(i, end)] = (side_point(pos[nid], side, frac), side, frac)
     return ports
+
+
+ELBOW_GAP = 6
+LID_H = 28      # height of a cylinder's lid ellipse; half of it rises above the box
+
+
+def _is_cylinder(n):
+    return KINDS.get(n.get("kind", "service"), KINDS["service"])[0] == "cylinder"   # same gap the bindings declare, so Excalidraw doesn't re-snap the endpoints
+
+
+def fixed_point(side, frac):
+    """Excalidraw fixedPoint: where on the box (0..1 of width, 0..1 of height) an elbow
+    arrow attaches."""
+    return {"R": [1, frac], "L": [0, frac], "T": [frac, 0], "B": [frac, 1]}[side]
+
+
+def _push(pt, side, d=ELBOW_GAP):
+    x, y = pt
+    return {"R": (x + d, y), "L": (x - d, y), "T": (x, y - d), "B": (x, y + d)}[side]
+
+
+CHANNEL_GAP = 18   # px between parallel vertical runs that share the space between columns
+
+
+def assign_channels(edges, ports):
+    """Give each left/right elbow route its own vertical lane inside the gap it crosses.
+    Without this, every arrow crossing the same gap bends at the gap's center and the
+    vertical runs pile up on one line."""
+    runs = []
+    for i, e in enumerate(edges):
+        if (i, "s") not in ports:
+            continue
+        (sx, sy), s_side, _ = ports[(i, "s")]
+        (tx, ty), _, _ = ports[(i, "t")]
+        if s_side in "LR" and abs(ty - sy) >= 1:
+            runs.append([i, (sx + tx) / 2, sy, ty])
+    runs.sort(key=lambda r: r[1])
+    clusters, cur = [], []
+    for r in runs:                       # runs whose default lane is within 40px share a gap
+        if cur and r[1] - cur[-1][1] > 40:
+            clusters.append(cur)
+            cur = []
+        cur.append(r)
+    if cur:
+        clusters.append(cur)
+    lanes = {}
+    for c in clusters:
+        center = sum(r[1] for r in c) / len(c)
+        # lanes ordered by where each run is headed: upward runs on the left, downward on
+        # the right, so neighbouring runs don't cross each other inside the gap
+        c.sort(key=lambda r: (r[3] - r[2], r[2]))
+        n = len(c)
+        for k, r in enumerate(c):
+            lanes[r[0]] = center + (k - (n - 1) / 2) * CHANNEL_GAP
+    return lanes
+
+
+def orthogonal_route(s, s_side, t, t_side, lane=None):
+    """Absolute points of a right-angled path from s to t; lane = x of the vertical run."""
+    (sx, sy), (tx, ty) = s, t
+    if s_side in "LR":
+        if abs(ty - sy) < 1:
+            return [(sx, sy), (tx, sy)]
+        mx = lane if lane is not None else (sx + tx) / 2
+        return [(sx, sy), (mx, sy), (mx, ty), (tx, ty)]
+    if abs(tx - sx) < 1:
+        return [(sx, sy), (sx, ty)]
+    my = (sy + ty) / 2
+    return [(sx, sy), (sx, my), (tx, my), (tx, ty)]
+
+
+def _side_of(pt, box):
+    x, y, w, h = box
+    return "T" if abs(pt[1] - y) < 1 else "B" if abs(pt[1] - (y + h)) < 1 else \
+        "L" if abs(pt[0] - x) < 1 else "R"
 
 
 def _seg_hits_box(p, q, box, pad=8):
@@ -428,7 +562,7 @@ def _seg_hits_box(p, q, box, pad=8):
     return False
 
 
-def _detour(a, b, pos, others, k):
+def _detour(a, b, pos, others, k, prefer_below=False):
     """Try U-shaped routes above and below; return ((sx, sy), pts) avoiding boxes."""
     ax, ay, aw, ah = a
     bx, by, bw, bh = b
@@ -440,6 +574,8 @@ def _detour(a, b, pos, others, k):
     cands.append(((ax + aw / 2 + d, ay), (bx + bw / 2 - d, by), yd))
     yd = max(p[1] + p[3] for p in span) + 45 + k * 22
     cands.append(((ax + aw / 2 + d, ay + ah), (bx + bw / 2 - d, by + bh), yd))
+    if prefer_below:
+        cands.reverse()
     for (sx, sy), (tx, ty), yd in cands:
         abs_pts = [(sx, sy), (sx, yd), (tx, yd), (tx, ty)]
         if not any(_seg_hits_box(abs_pts[i], abs_pts[i + 1], o)
@@ -468,9 +604,72 @@ def _boundary_rects(spec, pos):
     return rects, depth
 
 
-def build_architecture(spec, t):
+def _overlaps(a, b, gap=20):
+    return not (a[0] + a[2] + gap <= b[0] or b[0] + b[2] + gap <= a[0]
+                or a[1] + a[3] + gap <= b[1] or b[1] + b[3] + gap <= a[1])
+
+
+def apply_base_positions(pos, base):
+    """Keep where the user put existing nodes; slide new nodes down until they're clear."""
+    if not base:
+        return pos, set()
+    old = {e["id"]: e for e in base.get("elements", [])
+           if not e.get("isDeleted") and e.get("type") in ("rectangle", "ellipse", "diamond")}
+    kept = {}
+    for nid, (x, y, w, h) in pos.items():
+        if nid in old:
+            o = old[nid]
+            # keep a size the user enlarged, never shrink below what the text needs
+            kept[nid] = (o["x"], o["y"], max(w, o["width"]), max(h, o["height"]))
+    out = dict(kept)
+    for nid, box in pos.items():
+        if nid in kept:
+            continue
+        x, y, w, h = box
+        while any(_overlaps((x, y, w, h), b) for b in out.values()):
+            y += 40
+        out[nid] = (x, y, w, h)
+    return out, set(kept)
+
+
+def merge_user_elements(els, base):
+    """Append hand-made elements from the base file (those without the generator's mark),
+    dropping references to elements that no longer exist."""
+    if not base:
+        return els, 0
+    user = [dict(e) for e in base.get("elements", []) if not e.get("isDeleted")
+            and not (e.get("customData") or {}).get(GEN_MARK)]
+    if not user:
+        return els, 0
+    ids = {e["id"] for e in els} | {e["id"] for e in user}
+    by = {e["id"]: e for e in els}
+    kept = []
+    for e in user:
+        if e.get("containerId") and e["containerId"] not in ids:
+            continue                      # its container was removed with a node
+        for k in ("startBinding", "endBinding"):
+            if e.get(k) and e[k].get("elementId") not in ids:
+                e[k] = None
+        if e.get("boundElements"):
+            e["boundElements"] = [b for b in e["boundElements"] if b["id"] in ids]
+        for k in ("startBinding", "endBinding"):   # a user arrow bound to a generated node
+            tgt = by.get((e.get(k) or {}).get("elementId"))
+            if tgt is not None:
+                refs = tgt.get("boundElements") or []
+                if e["id"] not in [r["id"] for r in refs]:
+                    tgt["boundElements"] = refs + [{"id": e["id"], "type": e["type"]}]
+        c = by.get(e.get("containerId"))           # user text placed inside a generated shape
+        if c is not None:
+            refs = c.get("boundElements") or []
+            if e["id"] not in [r["id"] for r in refs]:
+                c["boundElements"] = refs + [{"id": e["id"], "type": "text"}]
+        kept.append(e)
+    return els + kept, len(kept)
+
+
+def build_architecture(spec, t, base=None):
     els = []
-    pos = layout(spec, t)
+    pos, kept_ids = apply_base_positions(layout(spec, t), base)
     nodes = {n["id"]: n for n in spec["nodes"]}
     c4 = spec.get("c4Labels", True)
     bound_refs = defaultdict(list)
@@ -480,7 +679,7 @@ def build_architecture(spec, t):
     meta = spec.get("subtitle", "")
     if meta:
         els.append(_text("subtitle", meta, MARGIN_X, 80, size=18, align="left",
-                         valign="top", color="#495057"))
+                         valign="top", color=MUTED))
 
     # Boundaries go first so they are painted behind; outer before inner
     rects, depth = _boundary_rects(spec, pos)
@@ -489,12 +688,12 @@ def build_architecture(spec, t):
             continue
         x0, y0, w, h = rects[b["id"]]
         bid = f"boundary-{b['id']}"
-        color = b.get("color", "#868e96")
+        color = b.get("color", BOUNDARY)
         els.append(_base(bid, "rectangle", x0, y0, w, h, strokeStyle="dashed",
                          strokeColor=color, strokeWidth=1, roundness={"type": 3}))
         label = b["label"] + (f" [{b['type']}]" if b.get("type") else "")
         els.append(_text(f"{bid}-label", label, x0 + 12, y0 + 8, size=16,
-                         align="left", valign="top", color="#495057"))
+                         align="left", valign="top", color=MUTED))
 
     # Nodes
     for nid, n in nodes.items():
@@ -521,13 +720,17 @@ def build_architecture(spec, t):
         els.append(text_el)
         bound_refs[nid].append({"id": tid, "type": "text"})
         if shape == "cylinder":   # lid drawn over the top edge -> reads as a cylinder
-            els.append(_base(f"{nid}-lid", "ellipse", x, y - 14, w, 28, backgroundColor=bg,
+            els.append(_base(f"{nid}-lid", "ellipse", x, y - LID_H / 2, w, LID_H, backgroundColor=bg,
                              strokeStyle=sstyle, groupIds=group))
 
     # Edges
     detours = 0
+    elbow = spec.get("arrows", "elbow") != "straight"
+    if spec.get("arrows", "elbow") not in ("elbow", "straight"):
+        raise ValueError(f'"arrows" must be "elbow" or "straight", got {spec["arrows"]!r}')
     all_edges = spec.get("edges", [])
     ports = assign_ports(all_edges, pos)
+    channels = assign_channels(all_edges, ports) if elbow else {}
     for i, e in enumerate(all_edges):
         if e["from"] not in pos or e["to"] not in pos:
             raise ValueError(f"Edge {i} references an unknown node: {e}")
@@ -536,27 +739,59 @@ def build_architecture(spec, t):
                              f"diagrams; use a note")
         style = e.get("style", "sync")
         sstyle, head = EDGE_STYLES.get(style, EDGE_STYLES["sync"])
-        (sx, sy), (tx, ty) = ports[(i, "s")], ports[(i, "t")]
+        (s_pt, s_side, s_frac), (t_pt, t_side, t_frac) = ports[(i, "s")], ports[(i, "t")]
         others = [p for k, p in pos.items() if k not in (e["from"], e["to"])]
-        pts = [[0, 0], [tx - sx, ty - sy]]
-        if any(_seg_hits_box((sx, sy), (tx, ty), b) for b in others):
-            (sx, sy), pts = _detour(pos[e["from"]], pos[e["to"]], pos, others, detours)
+        a_box, b_box = pos[e["from"]], pos[e["to"]]
+        if elbow:
+            route = orthogonal_route(s_pt, s_side, t_pt, t_side, channels.get(i))
+        else:
+            route = [s_pt, t_pt]
+        if any(_seg_hits_box(route[k], route[k + 1], b)
+               for k in range(len(route) - 1) for b in others):
+            cyl = any(_is_cylinder(nodes[n]) for n in (e["from"], e["to"]))
+            (dx, dy), rel = _detour(a_box, b_box, pos, others, detours, prefer_below=cyl)
             detours += 1
+            route = [(dx + p[0], dy + p[1]) for p in rel]
+            s_side, t_side = _side_of(route[0], a_box), _side_of(route[-1], b_box)
+            s_frac = (route[0][0] - a_box[0]) / a_box[2]
+            t_frac = (route[-1][0] - b_box[0]) / b_box[2]
         aid = f"edge-{i}"
+        s_el, t_el = e["from"], e["to"]
+        # A cylinder's lid sits over its top edge: arrows arriving from above bind to the
+        # lid so the arrowhead stops on the lid instead of inside it
+        if s_side == "T" and _is_cylinder(nodes[e["from"]]):
+            s_el = f"{e['from']}-lid"
+            route[0] = (route[0][0], route[0][1] - LID_H / 2)
+        if t_side == "T" and _is_cylinder(nodes[e["to"]]):
+            t_el = f"{e['to']}-lid"
+            route[-1] = (route[-1][0], route[-1][1] - LID_H / 2)
+        s_bind = {"elementId": s_el, "focus": 0, "gap": ELBOW_GAP}
+        t_bind = {"elementId": t_el, "focus": 0, "gap": ELBOW_GAP}
+        extra = {}
+        if elbow:
+            route[0], route[-1] = _push(route[0], s_side), _push(route[-1], t_side)
+            if len(route) == 2:      # keep a straight elbow arrow axis-aligned after the push
+                route[1] = (route[1][0], route[0][1]) if s_side in "LR" else (route[0][0], route[1][1])
+            s_bind["fixedPoint"] = fixed_point(s_side, s_frac)
+            t_bind["fixedPoint"] = fixed_point(t_side, t_frac)
+            extra = {"elbowed": True, "fixedSegments": None, "startIsSpecial": None,
+                     "endIsSpecial": None}
+        sx, sy = route[0]
+        pts = [[px - sx, py - sy] for px, py in route]
         els.append(_arrow(
             aid, sx, sy, pts, strokeStyle=sstyle,
-            roundness=None if len(pts) > 2 else {"type": 2},
-            startBinding={"elementId": e["from"], "focus": 0, "gap": 6},
-            endBinding={"elementId": e["to"], "focus": 0, "gap": 6},
-            endArrowhead=head))
-        bound_refs[e["from"]].append({"id": aid, "type": "arrow"})
-        bound_refs[e["to"]].append({"id": aid, "type": "arrow"})
+            roundness=None if (elbow or len(pts) > 2) else {"type": 2},
+            startBinding=s_bind, endBinding=t_bind, endArrowhead=head, **extra))
+        bound_refs[s_el].append({"id": aid, "type": "arrow"})
+        bound_refs[t_el].append({"id": aid, "type": "arrow"})
         label = _edge_label(e)
         if label:
             lid = f"{aid}-label"
             lw, lh = _text_size(label, EDGE_FONT)
-            if len(pts) > 2:
-                mx, my = sx + (pts[1][0] + pts[2][0]) / 2, sy + pts[1][1]
+            if len(pts) > 2:     # Excalidraw centers labels on the middle segment
+                mid = len(pts) // 2
+                mx = sx + (pts[mid - 1][0] + pts[mid][0]) / 2
+                my = sy + (pts[mid - 1][1] + pts[mid][1]) / 2
             else:
                 mx, my = sx + pts[-1][0] / 2, sy + pts[-1][1] / 2
             els.append(_text(lid, label, mx - lw / 2, my - lh / 2, size=EDGE_FONT,
@@ -574,6 +809,10 @@ def build_architecture(spec, t):
             el["y"] = body_top - (120 if meta else 80)
         elif el["id"] == "subtitle":
             el["y"] = body_top - 70
+    els, n_user = merge_user_elements(els, base)
+    if base:
+        print(f"Updated from base: kept positions of {len(kept_ids)} node(s), placed "
+              f"{len(pos) - len(kept_ids)} new, kept {n_user} hand-made element(s)", file=sys.stderr)
     if spec.get("legend", True):
         kinds = list(dict.fromkeys(n.get("kind", "service") for n in spec["nodes"]))
         styles = list(dict.fromkeys(e.get("style", "sync") for e in all_edges))
@@ -706,7 +945,7 @@ def build_sequence(spec, t):
                      align="left", valign="top"))
     if spec.get("subtitle"):
         els.append(_text("subtitle", spec["subtitle"], MARGIN_X, 80, size=18, align="left",
-                         valign="top", color="#495057"))
+                         valign="top", color=MUTED))
     pid = [p["id"] for p in parts]
     rows, frames = _flatten(spec["messages"])
     for r in rows:
@@ -738,7 +977,7 @@ def build_sequence(spec, t):
         els.append(_text(bid + "-t", label, cx - tw / 2, top + (box_h - th) / 2, size=16,
                          container=bid))
         els.append(_base(f"life-{p['id']}", "line", cx, top + box_h, 0, life_end - top - box_h,
-                         strokeStyle="dashed", strokeColor="#868e96", strokeWidth=1,
+                         strokeStyle="dashed", strokeColor=BOUNDARY, strokeWidth=1,
                          points=[[0, 0], [0, life_end - top - box_h]], lastCommittedPoint=None,
                          startBinding=None, endBinding=None, startArrowhead=None,
                          endArrowhead=None))
@@ -749,10 +988,10 @@ def build_sequence(spec, t):
     def tag_box(eid, text, x, y):
         tw, th = _text_size(text, 14)
         box = _base(eid, "rectangle", x, y, tw + 16, th + 8, backgroundColor="#ffffff",
-                    strokeColor="#495057", strokeWidth=1, roughness=0,
+                    strokeColor=MUTED, strokeWidth=1, roughness=0,
                     boundElements=[{"id": eid + "-t", "type": "text"}])
         txt = _text(eid + "-t", text, x + 8, y + 4, size=14, container=eid,
-                    color="#495057", font=3)
+                    color=MUTED, font=3)
         return [box, txt]
     open_at = {}
     else_at = defaultdict(list)
@@ -772,14 +1011,14 @@ def build_sequence(spec, t):
             y0 = ys[open_at[id(frag)]] - 8
             y1 = ys[i] + 10
             fid = f"frag-{len([e for e in els if e['id'].startswith('frag-') and e['type'] == 'rectangle'])}"
-            els.append(_base(fid, "rectangle", x0, y0, x1 - x0, y1 - y0, strokeColor="#495057",
+            els.append(_base(fid, "rectangle", x0, y0, x1 - x0, y1 - y0, strokeColor=MUTED,
                              strokeWidth=1, roundness=None))
             tag = s["fragment"] + (f" [{s['label']}]" if s.get("label") else "")
             tags += tag_box(f"{fid}-tag", tag, x0, y0)
             for j, (row_i, lab) in enumerate(else_at.get(id(frag), [])):
                 ly = ys[row_i] + 4
                 els.append(_base(f"{fid}-else-{j}", "line", x0, ly, x1 - x0, 0,
-                                 strokeStyle="dashed", strokeColor="#495057", strokeWidth=1,
+                                 strokeStyle="dashed", strokeColor=MUTED, strokeWidth=1,
                                  points=[[0, 0], [x1 - x0, 0]], lastCommittedPoint=None,
                                  startBinding=None, endBinding=None, startArrowhead=None,
                                  endArrowhead=None))
@@ -849,7 +1088,7 @@ def build_sequence(spec, t):
                 t["activation"]))
         if frames:
             extras.append(("legend-frag", lambda x, y: [
-                _base("legend-frag", "rectangle", x, y, 70, 24, strokeColor="#495057",
+                _base("legend-frag", "rectangle", x, y, 70, 24, strokeColor=MUTED,
                       strokeWidth=1)], t["fragment"]))
         els += build_legend(t, [], styles, life_end, extras)
     return els
@@ -1017,11 +1256,31 @@ def main():
     ap.add_argument("-o", "--out", default="diagram")
     ap.add_argument("--only", choices=["excalidraw", "mermaid"])
     ap.add_argument("--lang", help="en (default) or pt-BR; overrides the spec's \"lang\"")
+    ap.add_argument("--palette", help="palette name (default, high-contrast) or path to a palette "
+                                      "JSON; overrides the spec's \"palette\"")
+    ap.add_argument("--base", metavar="FILE", help="existing .excalidraw to update: keeps node "
+                    "positions and hand-made elements; overrides the spec's \"base\"")
     ap.add_argument("--validate", metavar="FILE")
+    ap.add_argument("--list-nodes", metavar="FILE", help="print the id, kind hint and label of "
+                    "every labeled box in a .excalidraw, to write a spec that updates it")
     ap.add_argument("--seed", type=int, default=42)
     a = ap.parse_args()
     random.seed(a.seed)
 
+    if a.list_nodes:
+        with open(a.list_nodes, encoding="utf-8") as f:
+            els = [e for e in json.load(f).get("elements", []) if not e.get("isDeleted")]
+        by = {e["id"]: e for e in els}
+        print("id\tshape\tgenerated\tlabel")
+        for e in els:
+            if e["type"] not in ("rectangle", "ellipse", "diamond") or str(e["id"]).startswith("legend"):
+                continue
+            txt = next((by[b["id"]]["text"] for b in e.get("boundElements") or []
+                        if b["type"] == "text" and b["id"] in by), None)
+            if txt:
+                gen = "yes" if (e.get("customData") or {}).get(GEN_MARK) else "no"
+                print(f"{e['id']}\t{e['type']}\t{gen}\t{' | '.join(txt.splitlines())}")
+        return
     if a.validate:
         with open(a.validate, encoding="utf-8") as f:
             errs = validate(json.load(f))
@@ -1033,11 +1292,29 @@ def main():
     with open(a.spec, encoding="utf-8") as f:
         spec = json.load(f)
     t = tr(a.lang or spec.get("lang"))
+    try:
+        apply_palette(load_palette(a.palette or spec.get("palette"),
+                                   os.path.dirname(os.path.abspath(a.spec))))
+    except ValueError as ex:
+        print(f"Spec error: {ex}", file=sys.stderr)
+        sys.exit(2)
     is_seq = spec.get("type") == "sequence"
     written = []
     try:
         if a.only in (None, "excalidraw"):
-            doc = wrap_doc(build_sequence(spec, t) if is_seq else build_architecture(spec, t))
+            base = None
+            base_ref = a.base or spec.get("base")
+            if base_ref:
+                bp = base_ref if os.path.isabs(base_ref) or a.base else os.path.join(
+                    os.path.dirname(os.path.abspath(a.spec)), base_ref)
+                if not os.path.exists(bp):
+                    raise ValueError(f"Base file not found: {bp}")
+                with open(bp, encoding="utf-8") as f:
+                    base = json.load(f)
+                if is_seq:
+                    print("Note: --base is ignored for sequence diagrams (they are re-laid out "
+                          "from the message order)", file=sys.stderr)
+            doc = wrap_doc(build_sequence(spec, t) if is_seq else build_architecture(spec, t, base))
             errs = validate(doc)
             if errs:
                 print("Validation errors:\n" + "\n".join(errs), file=sys.stderr)

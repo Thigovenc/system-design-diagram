@@ -97,6 +97,11 @@ def contains(a, b, pad=1):
             and b["y"] + b["height"] <= a["y"] + a["height"] + pad)
 
 
+def nests(a, b):
+    """a sits inside a clearly bigger b (component in container), not on top of a twin"""
+    return contains(b, a) and b["width"] * b["height"] > 1.5 * a["width"] * a["height"]
+
+
 def overlaps(a, b):
     return not (a["x"] + a["width"] <= b["x"] or b["x"] + b["width"] <= a["x"]
                 or a["y"] + a["height"] <= b["y"] or b["y"] + b["height"] <= a["y"])
@@ -118,6 +123,8 @@ def mermaid_kind(src):
 def run_checks(spec, root):
     checks = spec.get("checks", {})
     exc_files, mmd_files = find_outputs(root)
+    if checks.get("file"):        # update evals grade the file that was edited in place
+        exc_files = [p for p in exc_files if os.path.basename(p) == checks["file"]]
     scenes = [load_scene(p) for p in exc_files]
     els = [e for s in scenes for e in live(s.get("elements", []))]
     by = {e["id"]: e for e in els}
@@ -177,7 +184,7 @@ def run_checks(spec, root):
         bad = []
         for i, a in enumerate(nodes):
             for b in nodes[i + 1:]:
-                if overlaps(a, b) and not contains(a, b) and not contains(b, a):
+                if overlaps(a, b) and not nests(a, b) and not nests(b, a):
                     bad.append(f"{a['id']}×{b['id']}")
         add("no_overlap", not bad, ", ".join(bad[:4]) or "none")
     if checks.get("text_fits"):
@@ -210,6 +217,30 @@ def run_checks(spec, root):
         best = max([d(b) for b in bs] or [0])
         add("min_boundary_depth", best >= checks["min_boundary_depth"],
             f"deepest nesting: {best} boundary level(s), need {checks['min_boundary_depth']}")
+    if "keeps_positions_of" in checks:
+        ref = load_scene(os.path.join(HERE, checks["keeps_positions_of"]))
+        ref_els = live(ref.get("elements", []))
+        ref_by = {e["id"]: e for e in ref_els}
+
+        def first_lines(nodes_, lookup):
+            out = {}
+            for n in nodes_:
+                t = bound_text(n, lookup)
+                if t:
+                    out[t.splitlines()[0].strip()] = n
+            return out
+        before = first_lines(node_shapes(ref_els), ref_by)
+        after = first_lines(nodes, by)
+        common = [k for k in before if k in after]
+        moved = [k for k in common if abs(before[k]["x"] - after[k]["x"]) > 2
+                 or abs(before[k]["y"] - after[k]["y"]) > 2]
+        add("keeps_positions", common and not moved,
+            f"{len(common) - len(moved)}/{len(common)} existing boxes kept their position"
+            + (f"; moved: {', '.join(moved[:4])}" if moved else ""))
+    for txt in checks.get("keeps_text", []):
+        add(f"keeps '{txt[:30]}'", any(txt in t for t in texts), "")
+    for pat in checks.get("absent", []):
+        add(f"absent {pat}", not re.search(pat, "\n".join(texts)), "")
     for k in checks.get("forbid_kinds", []):
         add(f"no {k}", not re.search(KIND_LABELS[k], corpus), "")
     if checks.get("no_emoji"):

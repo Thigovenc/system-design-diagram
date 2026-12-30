@@ -14,10 +14,14 @@ Files in this skill (read on demand, not all at once):
 - `references/spec-format.md`: the generator's JSON spec.
 - `references/standards.md`: C4, the Azure WAF diagram catalog, arc42, cloud icons. Read it when you need to justify a choice or the user asks for "industry standard".
 - `references/interview-mode.md`: playbook for interviews and design reviews.
-- `scripts/diagram_gen.py`: JSON spec → `.excalidraw` + `.mmd`, with layout, legend, bindings and validation.
+- `scripts/diagram_gen.py`: JSON spec → `.excalidraw` + `.mmd`, with layout, legend, bindings and validation. Also updates an existing file (`--base`).
+- `scripts/render_png.py`: layout lint + PNG render with the real Excalidraw engine, to review the result before delivering.
 - `assets/example-*.json`: example specs, in English and Brazilian Portuguese (`*.pt-BR.json`).
+- `assets/palette*.json`: color themes (`default`, `high-contrast`); copy one to make a brand theme.
 
 ## Workflow
+
+**New diagram or an existing one?** If the user points at an existing `.excalidraw` (or says "update", "add X to the diagram"), follow **Updating an existing diagram** below instead of drawing from scratch.
 
 ### 1. Understand before drawing
 Extract from the user's text, code or repo:
@@ -63,11 +67,24 @@ See `references/formats.md`. Connector tools are named `Server:tool` below; some
    This writes `<name>.excalidraw` (open at excalidraw.com → Open, or drag the file in) and `<name>.mmd` (Mermaid for README/PR/FigJam/mermaid.live). The script validates the file and fails on broken references.
    - Set `"lang"` in the spec to the user's language: `"en"` (default) or `"pt-BR"`. It translates the legend and type labels; you write the node and arrow labels in that language yourself.
    - Sequence specs support `alt` / `opt` / `loop` / `par` / `critical` / `break` fragments; activation bars are drawn automatically from sync calls and their returns.
+   - Arrows are right-angled (Excalidraw elbow arrows) by default; `"arrows": "straight"` for diagonal lines.
+   - `"palette": "high-contrast"` for slides/projectors, or a path to a brand palette JSON.
 4. **Target is documentation in a repo** → Mermaid in a code block (or C4-PlantUML / Structurizr if the repo already uses them).
 
 Types the generator doesn't cover (ERD, state, decision flowcharts, native C4): write Mermaid directly, using the examples in `diagram-catalog.md` and `formats.md`.
 
-### 5. Review before delivering (C4 + Azure WAF checklist)
+### 5. Render and review (loop until clean, at most 3 passes)
+For every `.excalidraw` you produced:
+```bash
+python3 scripts/render_png.py <name>.excalidraw
+```
+1. Read the **layout lint** it prints (overlapping boxes, text overflow, arrows crossing boxes or running on top of each other, colliding labels). Each line says what to change in the spec.
+2. If it rendered `<name>.png`, **open the image and look at it** against the checklist below. The picture catches what the lint can't: a confusing flow, a crowded corner, labels too close to read.
+3. Fix the spec (`layer`/`row`, shorter labels, split the diagram), regenerate, and run it again.
+
+If the PNG can't be rendered (no Node/Playwright), the script says what's missing and still prints the lint; rely on the lint and tell the user the PNG review was skipped. The first render installs the renderer into `~/.cache` (~20 s).
+
+### 6. Review checklist (C4 + Azure WAF)
 - [ ] Does the title state type and scope? Is there a legend?
 - [ ] Does every element have a name, type, technology (when relevant) and responsibility?
 - [ ] Does every arrow go one way, with a specific label (never just "uses") and a protocol between containers?
@@ -80,11 +97,24 @@ Types the generator doesn't cover (ERD, state, decision flowcharts, native C4): 
 - [ ] Are acronyms explained?
 - [ ] Did you run `--validate` (when you produced `.excalidraw`)?
 
-### 6. Deliver
+### 7. Deliver
 - Send the files (`.excalidraw` and `.mmd`) or the connector link.
 - Write **3–5 lines**: what the diagram shows and the main flow in one sentence.
 - List your **assumptions** ("I assumed the worker writes to the same Postgres") so the user can correct them.
 - Offer **the next zoom level**: a sequence of the critical flow, the failure path (timeout, retry, DLQ, compensation), deployment or ERD.
+
+## Updating an existing diagram
+1. List what's in the file: `python3 scripts/diagram_gen.py --list-nodes old.excalidraw` (ids, shapes, labels; `generated=no` means hand-made).
+2. Write the spec for the **new** state, reusing those **ids** for boxes that stay; new boxes get new ids; drop removed ones.
+3. Generate on top of the old file:
+   ```bash
+   python3 scripts/diagram_gen.py spec.json -o <same-name> --base old.excalidraw
+   ```
+   Existing boxes keep the position (and any larger size) the user gave them; new boxes are placed clear of them; elements the user added by hand (notes, shapes, arrows) are kept, minus references to removed boxes. Arrows, boundaries, title and legend are recomputed.
+4. Render and review (step 5). If the user's layout now collides with new boxes, say so instead of silently moving their boxes.
+5. When delivering, say what was added, removed and kept.
+
+Sequence diagrams are always re-laid out from the message order; `--base` doesn't apply to them.
 
 ## Principles
 - A diagram is communication, not art: clarity over looks.

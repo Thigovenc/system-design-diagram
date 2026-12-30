@@ -45,8 +45,9 @@ system-design-diagram/        ← a skill (copie esta pasta)
 │   ├── formats.md            ← Excalidraw, FigJam, Mermaid, PlantUML
 │   ├── interview-mode.md     ← roteiro de entrevista e design review
 │   └── spec-format.md        ← spec JSON do gerador
-├── scripts/diagram_gen.py    ← spec JSON → .excalidraw + .mmd
-└── assets/                   ← specs e saídas de exemplo
+├── scripts/diagram_gen.py    ← spec JSON → .excalidraw + .mmd (novo ou atualizado)
+├── scripts/render_png.py     ← lint de layout + PNG para revisão
+└── assets/                   ← specs e saídas de exemplo, paletas de cores
 examples/                     ← mais specs (URL shortener, deployment multi-AZ)
 docs/                         ← GIF de demonstração e script que o gera
 evals/                        ← cenários de avaliação, avaliador e executor
@@ -104,10 +105,14 @@ O que o gerador faz por você:
 - calcula as camadas da esquerda para a direita, inclusive quando o fluxo tem ciclos;
 - ordena os nós para reduzir cruzamentos e alarga os espaços para caber rótulos longos;
 - aumenta as caixas para caber o texto, e desenha bancos e object storage como cilindros;
-- distribui as setas que saem do mesmo lado de uma caixa, e desvia setas que passariam por cima de caixas;
+- desenha setas elbow (em ângulo reto) do Excalidraw, que se reorganizam quando você move as caixas; cada seta ganha sua própria faixa entre colunas, as que saem do mesmo lado de uma caixa são distribuídas, e nenhuma passa por cima de caixas (`"arrows": "straight"` para linhas diagonais);
 - aninha boundaries (Region > VPC > AZ) com `"parent"`;
 - prende setas e rótulos às caixas, para eles acompanharem quando você move as coisas no Excalidraw;
-- gera a legenda só com as formas e estilos de linha usados, em inglês ou português (`"lang": "pt-BR"`).
+- gera a legenda só com as formas e estilos de linha usados, em inglês ou português (`"lang": "pt-BR"`);
+- usa as cores de um arquivo de tema: `default`, `high-contrast` para apresentações, ou a paleta da sua empresa (`--palette`);
+- **atualiza um diagrama existente** (`--base antigo.excalidraw`): as caixas ficam onde você as arrastou, suas notas e formas feitas à mão são mantidas, e só o que mudou entra ou sai.
+
+Antes de entregar, a skill revisa o próprio resultado com `scripts/render_png.py`. Um lint de layout pega caixas sobrepostas, texto estourando, setas atravessando caixas ou correndo uma em cima da outra, e rótulos colidindo. Quando há Node e Playwright, ele também renderiza um PNG com o motor real do Excalidraw, para o agente olhar o resultado e corrigir.
 
 Os diagramas de sequência têm fragmentos UML (`alt`, `opt`, `loop`, `par`, `critical`, `break`) e barras de ativação, calculadas a partir de cada chamada síncrona e do seu retorno. A mesma spec também gera o Mermaid, com as ativações `+`/`-` pareadas.
 
@@ -132,7 +137,7 @@ docs/demo/build.sh
 
 A pasta `evals/` mede se a skill realmente ajuda, seguindo as [boas práticas de Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices): prompts reais, uma linha de base sem a skill e as mesmas tarefas em cada modelo que você pretende usar.
 
-- [`evals/evals.json`](evals/evals.json): 10 cenários em inglês e português: container, contexto, sequência com caminhos de falha, deployment multi-AZ, a partir de um `docker-compose.yml`, FigJam/Mermaid, ERD, modo entrevista e um pedido vago que deve receber uma pergunta em vez de um diagrama inventado. Cada um tem uma rubrica (`expected_behavior`) e verificações objetivas (`checks`).
+- [`evals/evals.json`](evals/evals.json): 11 cenários em inglês e português: container, contexto, sequência com caminhos de falha, deployment multi-AZ, atualização de um diagrama editado à mão, a partir de um `docker-compose.yml`, FigJam/Mermaid, ERD, modo entrevista e um pedido vago que deve receber uma pergunta em vez de um diagrama inventado. Cada um tem uma rubrica (`expected_behavior`) e verificações objetivas (`checks`).
 - [`evals/grade.py`](evals/grade.py) confere os arquivos que o agente gerou:
   - o `.excalidraw` é válido;
   - o título diz o tipo de diagrama;

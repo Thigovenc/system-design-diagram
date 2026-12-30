@@ -18,13 +18,25 @@
         "The reply lists the assumptions made and offers a next zoom level"
       ],
       "checks": {
-        "excalidraw": true, "mermaid": true, "valid": true,
+        "excalidraw": true,
+        "mermaid": true,
+        "valid": true,
         "title_matches": "(?i)container",
         "legend": "en",
-        "must_mention": ["PostgreSQL|Postgres", "Redis", "Kafka", "Stripe", "Java", "Go"],
+        "must_mention": [
+          "PostgreSQL|Postgres",
+          "Redis",
+          "Kafka",
+          "Stripe",
+          "Java",
+          "Go"
+        ],
         "min_nodes": 6,
-        "arrows_labeled": true, "async_arrow": true, "external_node": true,
-        "no_overlap": true, "text_fits": true
+        "arrows_labeled": true,
+        "async_arrow": true,
+        "external_node": true,
+        "no_overlap": true,
+        "text_fits": true
       }
     },
     {
@@ -41,12 +53,24 @@
         "Adyen is an external system"
       ],
       "checks": {
-        "excalidraw": true, "mermaid": true, "valid": true,
+        "excalidraw": true,
+        "mermaid": true,
+        "valid": true,
         "legend": "pt-BR",
-        "must_mention": ["Kotlin", "Redis", "Kafka", "Adyen", "WebSocket", "Postgre"],
+        "must_mention": [
+          "Kotlin",
+          "Redis",
+          "Kafka",
+          "Adyen",
+          "WebSocket",
+          "Postgre"
+        ],
         "min_nodes": 7,
-        "arrows_labeled": true, "async_arrow": true, "external_node": true,
-        "no_overlap": true, "text_fits": true
+        "arrows_labeled": true,
+        "async_arrow": true,
+        "external_node": true,
+        "no_overlap": true,
+        "text_fits": true
       }
     },
     {
@@ -62,10 +86,17 @@
         "Mentions JWT, refresh token and the 401 path"
       ],
       "checks": {
-        "excalidraw": true, "mermaid": true, "valid": true,
+        "excalidraw": true,
+        "mermaid": true,
+        "valid": true,
         "mermaid_kind": "sequenceDiagram",
         "title_matches": "(?i)sequence|login",
-        "must_mention": ["401", "JWT|token", "Redis", "Postgre"],
+        "must_mention": [
+          "401",
+          "JWT|token",
+          "Redis",
+          "Postgre"
+        ],
         "fragment": "alt",
         "legend": "en"
       }
@@ -83,18 +114,29 @@
         "CloudFront is outside the VPC"
       ],
       "checks": {
-        "excalidraw": true, "valid": true,
+        "excalidraw": true,
+        "valid": true,
         "title_matches": "(?i)deploy",
         "min_boundary_depth": 2,
-        "must_mention": ["CloudFront", "ALB|Load Balancer", "Fargate|ECS", "RDS|PostgreSQL", "S3"],
-        "no_overlap": true, "text_fits": true, "legend": "en"
+        "must_mention": [
+          "CloudFront",
+          "ALB|Load Balancer",
+          "Fargate|ECS",
+          "RDS|PostgreSQL",
+          "S3"
+        ],
+        "no_overlap": true,
+        "text_fits": true,
+        "legend": "en"
       }
     },
     {
       "id": "from-compose-en",
       "lang": "en",
       "query": "Draw the architecture of the system in docker-compose.yml. Save the diagram files in this folder.",
-      "files": ["fixtures/docker-compose.yml"],
+      "files": [
+        "fixtures/docker-compose.yml"
+      ],
       "expected_behavior": [
         "Reads docker-compose.yml instead of inventing components",
         "Includes every service: web, api, indexer, db (PostgreSQL), cache (Redis), broker (RabbitMQ), search (OpenSearch)",
@@ -103,11 +145,57 @@
         "Lists what it could not infer from the file (e.g. who publishes which messages) as assumptions"
       ],
       "checks": {
-        "excalidraw": true, "mermaid": true, "valid": true,
-        "must_mention": ["PostgreSQL|Postgres", "Redis", "RabbitMQ|AMQP", "OpenSearch|Search", "indexer|Indexer"],
+        "excalidraw": true,
+        "mermaid": true,
+        "valid": true,
+        "must_mention": [
+          "PostgreSQL|Postgres",
+          "Redis",
+          "RabbitMQ|AMQP",
+          "OpenSearch|Search",
+          "indexer|Indexer"
+        ],
         "min_nodes": 7,
-        "arrows_labeled": true, "async_arrow": true,
-        "no_overlap": true, "text_fits": true
+        "arrows_labeled": true,
+        "async_arrow": true,
+        "no_overlap": true,
+        "text_fits": true
+      }
+    },
+    {
+      "id": "update-orders-en",
+      "lang": "en",
+      "query": "Update orders.excalidraw in place: remove the Redis cache and add a Notification Service (Node.js) that consumes the order-events topic and sends emails through SendGrid. Keep my layout and my notes.",
+      "files": [
+        "fixtures/orders.excalidraw"
+      ],
+      "expected_behavior": [
+        "Reads the existing orders.excalidraw before changing it instead of drawing from scratch",
+        "Keeps every existing box where the user left it (the payment provider was moved by hand)",
+        "Keeps the user's red TODO note",
+        "Removes the cache and its arrow; adds the Notification Service and SendGrid with labeled arrows",
+        "The new topic → Notification Service arrow is asynchronous (dashed)",
+        "Says what changed and that the layout was preserved"
+      ],
+      "checks": {
+        "file": "orders.excalidraw",
+        "valid": true,
+        "keeps_positions_of": "fixtures/orders.excalidraw",
+        "keeps_text": [
+          "TODO: confirm 7-year retention"
+        ],
+        "must_mention": [
+          "SendGrid",
+          "Notification",
+          "Node"
+        ],
+        "absent": [
+          "Order cache",
+          "\\[Cache: Redis\\]"
+        ],
+        "arrows_labeled": true,
+        "async_arrow": true,
+        "no_overlap": true
       }
     },
     {
@@ -121,11 +209,22 @@
         "Arrow labels use business language"
       ],
       "checks": {
-        "excalidraw": true, "valid": true,
+        "excalidraw": true,
+        "valid": true,
         "title_matches": "(?i)context",
-        "must_mention": ["SendGrid", "KYC", "mainframe|Mainframe|core banking|Core Banking"],
-        "forbid_kinds": ["database", "cache", "queue", "topic"],
-        "external_node": true, "arrows_labeled": true
+        "must_mention": [
+          "SendGrid",
+          "KYC",
+          "mainframe|Mainframe|core banking|Core Banking"
+        ],
+        "forbid_kinds": [
+          "database",
+          "cache",
+          "queue",
+          "topic"
+        ],
+        "external_node": true,
+        "arrows_labeled": true
       }
     },
     {
@@ -142,7 +241,11 @@
         "mermaid": true,
         "mermaid_kind": "flowchart",
         "no_emoji": true,
-        "must_mention": ["GraphQL", "Postgre", "Mongo"]
+        "must_mention": [
+          "GraphQL",
+          "Postgre",
+          "Mongo"
+        ]
       }
     },
     {
@@ -158,7 +261,10 @@
       "checks": {
         "mermaid": true,
         "mermaid_kind": "erDiagram",
-        "must_mention": ["PK", "FK"]
+        "must_mention": [
+          "PK",
+          "FK"
+        ]
       }
     },
     {
@@ -173,9 +279,14 @@
         "Names trade-offs (key generation strategy, consistency, cache invalidation)"
       ],
       "checks": {
-        "excalidraw": true, "valid": true,
-        "must_mention": ["[Cc]ache|Redis"],
-        "min_nodes": 5, "arrows_labeled": true, "no_overlap": true
+        "excalidraw": true,
+        "valid": true,
+        "must_mention": [
+          "[Cc]ache|Redis"
+        ],
+        "min_nodes": 5,
+        "arrows_labeled": true,
+        "no_overlap": true
       }
     },
     {

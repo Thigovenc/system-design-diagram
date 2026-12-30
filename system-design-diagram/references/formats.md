@@ -53,7 +53,10 @@ Fields on every element: `id` (unique), `type` (`rectangle`, `ellipse`, `diamond
 5. Text: `text` and `originalText` identical, `fontFamily` 5 (Excalifont, current hand-drawn default), 1 (Virgil, legacy), 2 (Helvetica) or 3 (code), `lineHeight: 1.25`, `textAlign`, `verticalAlign`.
 6. Duplicate ids or broken references make elements silently disappear → always run `--validate`.
 7. Array order = paint order: boundaries first (outer before inner), then nodes, arrows, legend.
-8. There's no cylinder shape: draw a rectangle plus an ellipse lid over its top edge and give both the same `groupIds`.
+8. There's no cylinder shape: draw a rectangle plus an ellipse lid over its top edge and give both the same `groupIds`. Bind arrows that arrive from above to the lid, not the rectangle, or the arrowhead ends inside the lid.
+9. **Elbow arrows** (right-angled, routed by Excalidraw when the user moves boxes): `"elbowed": true`, `"fixedSegments": null`, `"startIsSpecial": null`, `"endIsSpecial": null`, `roundness: null`, orthogonal `points`, and bindings with a `fixedPoint` = where on the box the arrow attaches, as fractions of width and height (`[1, 0.5]` = middle of the right side, `[0.5, 0]` = middle of the top). Start/end points sit `gap` px outside the box.
+10. Mark generated elements with `customData` (this skill uses `{"sdd": true}`) so later updates can tell them from hand-made ones; Excalidraw preserves `customData`.
+11. ERD-style arrowheads exist: `crowfoot_one`, `crowfoot_many`, `crowfoot_one_or_many`.
 
 ### Exporting to PNG/SVG
 In Excalidraw: menu → Export image (PNG/SVG, optionally embedding the scene in the PNG so it can be reopened later).

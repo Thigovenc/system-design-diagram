@@ -189,7 +189,20 @@ The file only **names** the icons; the page that renders it loads them. It is an
 |---|---|
 | GitHub, GitLab, other static Markdown | No icon packs (placeholders), so use the flowchart `.mmd` there |
 | A page with Mermaid 11 | `mermaid.registerIconPacks([{ name: 'logos', loader: () => import('@iconify-json/logos').then(m => m.icons) }])`. Its force layout is fine up to ~10 boxes and tangles above that |
-| A page with Mermaid 13 | The same call plus `await mermaid.registerPlugins([icons])` from `@mermaid-js/plugin-icons`. Boxes go on a grid from the arrow sides, so large diagrams come out clean |
+| A page with Mermaid 13 | The same call plus `await mermaid.registerPlugins([icons])` from `@mermaid-js/plugin-icons`. Boxes go on a grid from the arrow sides, so large diagrams come out clean. **Wrap the pack with `flattenGradients`** (below), or icons painted with gradients come out black |
+
+The Mermaid 13 plugin drops gradients for safety (every `url(#…)` paint becomes `currentColor`). That hits most AWS icons in `logos`, plus Kotlin, Next.js and about 400 others. `assets/flatten-icon-gradients.mjs` swaps each gradient for the average color of its stops before the pack reaches Mermaid, so Lambda stays orange and S3 green. It bundles no icons; it only rewrites the pack you load:
+```js
+import mermaid from 'mermaid';
+import { icons } from '@mermaid-js/plugin-icons';
+import { flattenGradients } from './flatten-icon-gradients.mjs';
+
+await mermaid.registerPlugins([icons]);
+mermaid.registerIconPacks([{
+  name: 'logos',
+  loader: () => import('@iconify-json/logos').then((m) => flattenGradients(m.icons)),
+}]);
+```
 
 The format has limits, so the exporter keeps to the topology:
 - There is one connection point per side, and arrows sharing a side meet at one spot. Response arrows (`"style": "return"`) are left out, two arrows between the same boxes become one, and labels keep the verb without the protocol.

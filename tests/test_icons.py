@@ -160,5 +160,26 @@ class LibraryIconsTest(unittest.TestCase):
         self.assertNotIn(fn["id"], got)
 
 
+@unittest.skipUnless(__import__("shutil").which("node"), "node not installed")
+class FlattenGradientsTest(unittest.TestCase):
+    def test_gradients_become_their_average_colour(self):
+        js = os.path.join(SKILL, "assets", "flatten-icon-gradients.mjs")
+        body = ('<defs><linearGradient id="a" x1="0"><stop offset="0" stop-color="#C8511B"/>'
+                '<stop offset="1" stop-color="#FF9900"/></linearGradient>'
+                '<linearGradient id="b" href="#a"/></defs>'
+                '<path fill="url(#a)" d="M0 0h10v10z"/><path fill="url(#b)" d="M1 1z"/>'
+                '<path fill="#123456" d="M2 2z"/>')
+        code = (f"import {{ flattenGradients }} from {json.dumps(js)};"
+                f"const p = flattenGradients({{prefix:'t', icons:{{x:{{body:{json.dumps(body)}}}}}}});"
+                "console.log(p.icons.x.body);")
+        r = subprocess.run(["node", "--input-type=module", "-e", code], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        out = r.stdout
+        self.assertNotIn("url(", out)
+        self.assertNotIn("Gradient", out)
+        self.assertEqual(out.count('fill="#e4750e"'), 2)       # own stops and borrowed ones
+        self.assertIn('fill="#123456"', out)                    # solid paints untouched
+
+
 if __name__ == "__main__":
     unittest.main()

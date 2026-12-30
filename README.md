@@ -119,7 +119,7 @@ What the generator handles for you:
 - builds a legend with only the shapes and line styles the diagram actually uses, in English or Portuguese;
 - takes its colors from a theme file: `default`, `high-contrast` for slides, or your own brand palette (`--palette`);
 - **updates an existing diagram** (`--base old.excalidraw`): boxes stay where you dragged them, your hand-made notes and shapes are kept, and only what changed is added or removed;
-- adds **official cloud icons** when you ask for them: `--library aws-architecture-icons.excalidrawlib` puts the AWS/Azure/GCP icon from an Excalidraw library you download on each box, matched by its technology, and `--icons logos` also writes a Mermaid `architecture-beta` diagram with an icon per box (Iconify `logos` pack). No vendor artwork is bundled; see "Official icons" in [`formats.md`](system-design-diagram/references/formats.md) for which library to get and where icons render.
+- adds **official cloud icons** when you ask for them: `--library aws-architecture-icons.excalidrawlib` puts the AWS/Azure/GCP icon from an Excalidraw library you download on each box, matched by its technology, and `--icons logos` also writes a Mermaid `architecture-beta` diagram with an icon per box (Iconify `logos` pack; `assets/flatten-icon-gradients.mjs` keeps them in color on Mermaid 13). No vendor artwork is bundled; see "Official icons" in [`formats.md`](system-design-diagram/references/formats.md) for which library to get and where icons render.
 
 ### From your infrastructure
 

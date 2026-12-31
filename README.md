@@ -4,6 +4,8 @@
 
 **English** · [Português (BR)](README.pt-BR.md)
 
+> **New here?** Follow the [tutorial](docs/tutorial.md): install, draw your first diagram from your own repository, open it, fix it and keep it up to date.
+
 An Agent Skill (`SKILL.md` format) that turns an architecture idea, described in plain text, code or notes, into **clear, market-standard system design diagrams**, ready for **Excalidraw**, **FigJam** or **Mermaid**.
 
 ![Demo: a prompt describing the architecture becomes a container diagram in Excalidraw](docs/demo.gif)
@@ -77,6 +79,8 @@ zip -r system-design-diagram.skill system-design-diagram
 cp -r system-design-diagram ~/.claude/skills/            # personal
 cp -r system-design-diagram .claude/skills/              # this project only
 ```
+
+Step by step, with optional extras and common problems: [tutorial](docs/tutorial.md#1-install).
 
 Optional connectors that improve the result: **Excalidraw** (draws straight into Excalidraw) and **Figma** (generates straight into FigJam).
 
